@@ -1,0 +1,128 @@
+.wrap {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: clamp(3rem, 8vh, 5.5rem) clamp(1.25rem, 4vw, 2rem) 6rem;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: 1.75rem;
+  border: 1px solid var(--color-gold);
+  border-radius: 9999px;
+  color: var(--color-gold);
+}
+.markCancelled {
+  border-color: var(--color-taupe);
+  color: var(--color-taupe);
+}
+.eyebrow {
+  color: var(--color-champagne);
+}
+.h1 {
+  margin: 1rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 6vw, 3.75rem);
+  font-weight: 500;
+  line-height: 1;
+}
+.lead {
+  margin: 1.25rem 0 0;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: rgb(241 234 223 / 0.72);
+}
+.ref {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 2.5rem 0 0;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid rgb(201 173 136 / 0.35);
+  background: rgb(48 39 33 / 0.4);
+}
+.refLabel {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-taupe);
+}
+.refValue {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--color-champagne);
+}
+.list {
+  margin: 1.5rem 0 0;
+  border-top: 1px solid rgb(241 234 223 / 0.1);
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid rgb(241 234 223 / 0.1);
+  font-size: 0.95rem;
+}
+.row dt {
+  color: var(--color-taupe);
+}
+.row dd {
+  margin: 0;
+  text-align: right;
+}
+.note {
+  margin: 1.75rem 0 0;
+  padding: 1rem 1.15rem;
+  border-left: 2px solid var(--color-gold);
+  background: rgb(181 138 72 / 0.08);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: rgb(241 234 223 / 0.8);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2.25rem;
+}
+.cancelBtn {
+  min-height: 2.75rem;
+  padding: 0 1.5rem;
+  border: 1px solid rgb(214 120 100 / 0.5);
+  background: transparent;
+  color: #f0c2b6;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.cancelBtn:hover {
+  border-color: #f0c2b6;
+}
+.confirmBox {
+  margin-top: 2.25rem;
+  padding: 1.25rem;
+  border: 1px solid rgb(214 120 100 / 0.4);
+}
+.confirmBox p {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+}
+.error {
+  margin: 1rem 0 0;
+  color: #f0c2b6;
+  font-size: 0.9rem;
+}
+.small {
+  margin: 1.5rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--color-taupe);
+}

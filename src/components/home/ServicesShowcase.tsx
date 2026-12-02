@@ -1,0 +1,140 @@
+"use client";
+
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useRef } from "react";
+
+import { SmartVideo } from "@/components/fx/SmartVideo";
+import { categoryMedia } from "@/content/home";
+import { formatPrice } from "@/lib/booking/time";
+import type { Category, Service } from "@/lib/salon/types";
+import s from "@/components/fx/fx.module.css";
+
+gsap.registerPlugin(ScrollTrigger);
+
+type Props = { categories: Category[]; services: Service[]; prices: boolean; bookingOpen: boolean };
+
+/**
+ * Desktop: the section pins and the category panels travel horizontally as you scroll.
+ * Mobile / reduced motion: a swipeable Reels-style 9:16 carousel (no pinning).
+ */
+export function ServicesShowcase({ categories, services, prices, bookingOpen }: Props) {
+  const root = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const section = root.current!;
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
+      const track = section.querySelector<HTMLElement>("[data-track]")!;
+      const bar = section.querySelector<HTMLElement>("[data-progress]");
+      const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
+      section.dataset.pinned = "true";
+      const tween = gsap.to(track, {
+        x: () => -distance(),
+        ease: "none",
+        scrollTrigger: {
+          trigger: section,
+          start: "top top",
+          end: () => `+=${distance()}`,
+          pin: true,
+          scrub: 0.5,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          onUpdate: (st) => bar && (bar.style.transform = `scaleX(${st.progress})`),
+        },
+      });
+      return () => {
+        tween.scrollTrigger?.kill();
+        tween.kill();
+        delete section.dataset.pinned;
+      };
+    });
+    return () => mm.revert();
+  }, []);
+
+  return (
+    <section ref={root} id="services" data-chrome-zone="light" data-bg="ivory" className={s.showcase} aria-labelledby="services-title">
+      <div className={s.showcaseViewport}>
+        <div data-track className={s.showcaseTrack}>
+          <div className={s.showcaseIntro}>
+            <p className={s.eyebrow}>Our services</p>
+            <h2 id="services-title" className={s.displayH2}>
+              Everything, <em>under one roof</em>
+            </h2>
+            <p className={s.introText}>
+              Hair, beauty, makeup and nails for every gender and age: everyday cuts, hair spa, colour, nail art and bridal makeup in Chembur.
+            </p>
+            <span className={s.hint} aria-hidden="true">
+              <span className={s.hintDesktop}>Scroll</span>
+              <span className={s.hintMobile}>Swipe</span>
+              <svg width="28" height="10" viewBox="0 0 28 10" fill="none">
+                <path d="M0 5h26M22 1l4 4-4 4" stroke="currentColor" />
+              </svg>
+            </span>
+          </div>
+
+          <div className={s.panelsRow}>
+          {categories.map((c, i) => {
+            const media = categoryMedia[c.id];
+            const sig = services.filter((x) => x.categoryId === c.id && x.signature).slice(0, 3);
+            const visual = (
+              <>
+                {media?.video ? (
+                  <SmartVideo video={media.video} className={s.fill} label={media.photo.alt} />
+                ) : (
+                  media && <Image src={media.photo.src} alt={media.photo.alt} fill sizes="(min-width: 1024px) 34vw, 82vw" style={{ objectPosition: media.photo.focus }} />
+                )}
+                <span className={s.panelShade} aria-hidden="true" />
+                <span className={s.panelNumMobile} aria-hidden="true">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+              </>
+            );
+            return (
+              <article key={c.id} className={s.panel} aria-labelledby={`cat-${c.id}`}>
+                {bookingOpen ? (
+                  <Link href={`/book?category=${c.id}`} className={s.panelMedia} data-reveal data-cursor="Book" aria-label={`Book ${c.label} services`} tabIndex={-1}>
+                    {visual}
+                  </Link>
+                ) : (
+                  <div className={s.panelMedia} data-reveal data-cursor="View">
+                    {visual}
+                  </div>
+                )}
+                <div className={s.panelText}>
+                  <span className={s.panelNum} aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <h3 id={`cat-${c.id}`} className={s.panelTitle}>
+                    {c.label}
+                  </h3>
+                  {prices && sig.length > 0 && (
+                    <ul className={s.sig}>
+                      {sig.map((x) => (
+                        <li key={x.id}>
+                          <span>{x.name}</span>
+                          <span className={s.sigPrice}>from {formatPrice(x.price)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {bookingOpen && (
+                    <Link href={`/book?category=${c.id}`} className="btn-gold" data-magnetic data-cta={`services-${c.id}`}>
+                      Book {c.label.toLowerCase()}
+                    </Link>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+          </div>
+        </div>
+        <span className={s.progressTrack} aria-hidden="true">
+          <span data-progress className={s.progressBar} />
+        </span>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,442 @@
+@import "tailwindcss";
+
+/*
+ * Tukasa Salon design tokens — source: "Tukasa Salon — Brand Guidelines" (draft for review).
+ * Gold is an accent only. Gold/taupe never carry text on ivory (2.6:1) — use obsidian there.
+ */
+@theme {
+  --color-obsidian: #191817;
+  --color-espresso: #302721;
+  --color-gold: #b58a48;
+  --color-champagne: #c9ad88;
+  --color-ivory: #f1eadf;
+  --color-taupe: #a89a89;
+
+  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-manrope), "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-curtain: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Lenis */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  .lenis.lenis-stopped {
+    overflow: clip;
+  }
+
+  body {
+    background: var(--color-obsidian);
+    color: var(--color-ivory);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-obsidian);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-champagne);
+    outline-offset: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      transition-delay: 0ms !important;
+    }
+  }
+}
+
+@keyframes nav-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@layer components {
+  .hero-enter-nav {
+    animation: nav-enter 1100ms var(--ease-editorial) 900ms both;
+  }
+
+  /* Small tracked uppercase label — the brand's "01 · SECTION" voice */
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+  }
+
+  /* Primary CTA per guidelines: antique gold fill, obsidian text (≈5.8:1) */
+  .btn-gold {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0 1.5rem;
+    background: var(--color-gold);
+    color: var(--color-obsidian);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    text-decoration: none;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transition: color 400ms var(--ease-editorial);
+  }
+
+  /* Hover fill that grows from the cursor position (--mx/--my set by FxRuntime) */
+  .btn-gold::before,
+  .btn-outline::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: var(--mx, 50%);
+    top: var(--my, 50%);
+    width: 260%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    translate: -50% -50%;
+    scale: 0;
+    transition: scale 650ms var(--ease-editorial);
+    pointer-events: none;
+  }
+  .btn-gold::before {
+    background: var(--color-champagne);
+  }
+  .btn-outline::before {
+    background: var(--color-gold);
+  }
+  /* hover only for real pointers: on touch screens hover "sticks" after a tap */
+  @media (hover: hover) {
+    .btn-gold:hover::before,
+    .btn-outline:hover::before {
+      scale: 1;
+    }
+    .btn-outline:hover {
+      color: var(--color-obsidian);
+    }
+  }
+  .btn-gold:disabled::before,
+  .btn-outline:disabled::before {
+    display: none;
+  }
+
+  /* Underline that draws in from the left */
+  .link-draw {
+    background: linear-gradient(currentColor, currentColor) left bottom / 0% 1px no-repeat;
+    text-decoration: none;
+    transition: background-size 500ms var(--ease-editorial);
+  }
+  .link-draw:hover,
+  .link-draw:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  /* Secondary: outlined, used on dark */
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0 1.5rem;
+    border: 1px solid color-mix(in srgb, var(--color-ivory) 35%, transparent);
+    color: var(--color-ivory);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    text-decoration: none;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transition:
+      border-color 400ms var(--ease-editorial),
+      color 400ms var(--ease-editorial);
+  }
+  @media (hover: hover) {
+    .btn-outline:hover {
+      border-color: var(--color-gold);
+    }
+  }
+}
+
+/* ===================================================================== FX */
+
+/* Film grain over everything (decorative, non-interactive) */
+.grain-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 68;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.96 0 0 0 0 0.9 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.035;
+  pointer-events: none;
+  transform: translateZ(0); /* own GPU layer; static so scrolling never repaints it */
+}
+
+/* Image curtain reveal: inset 100% → 0 with a scale settle (FxRuntime sets data-in) */
+[data-reveal] {
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 1300ms var(--ease-curtain);
+}
+[data-reveal] img,
+[data-reveal] video {
+  scale: 1.2;
+  transition: scale 1600ms var(--ease-editorial);
+}
+[data-reveal][data-in="true"] {
+  clip-path: inset(0 0 0 0);
+}
+[data-reveal][data-in="true"] img,
+[data-reveal][data-in="true"] video {
+  scale: 1;
+}
+html:not([data-fx]) [data-reveal] {
+  clip-path: none;
+}
+html:not([data-fx]) [data-reveal] img {
+  scale: 1;
+}
+
+/* Custom cursor (desktop, fine pointer) */
+html[data-cursor-on] body,
+html[data-cursor-on] a,
+html[data-cursor-on] button,
+html[data-cursor-on] [role="button"] {
+  cursor: none;
+}
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 95;
+  pointer-events: none;
+  border-radius: 9999px;
+}
+.cursor-dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: var(--color-gold);
+}
+.cursor-ring {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -1.125rem 0 0 -1.125rem;
+  border: 1px solid rgb(201 173 136 / 0.7);
+  color: var(--color-obsidian);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+  text-transform: uppercase;
+  transition:
+    width 450ms var(--ease-editorial),
+    height 450ms var(--ease-editorial),
+    margin 450ms var(--ease-editorial),
+    background-color 450ms var(--ease-editorial),
+    border-color 450ms var(--ease-editorial),
+    opacity 300ms;
+}
+.cursor-ring span {
+  opacity: 0;
+  transition: opacity 250ms;
+}
+.cursor-ring[data-label] {
+  width: 5.5rem;
+  height: 5.5rem;
+  margin: -2.75rem 0 0 -2.75rem;
+  background: var(--color-champagne);
+  border-color: var(--color-champagne);
+}
+.cursor-ring[data-label] span {
+  opacity: 1;
+}
+.cursor-ring[data-hover="true"]:not([data-label]) {
+  width: 3.25rem;
+  height: 3.25rem;
+  margin: -1.625rem 0 0 -1.625rem;
+  border-color: var(--color-gold);
+}
+.cursor-ring[data-hidden="true"],
+.cursor-dot[data-hidden="true"] {
+  opacity: 0;
+}
+
+/* Preloader — visible only when the inline script sets html[data-preload] */
+.preloader {
+  display: none;
+}
+html[data-preload] {
+  overflow: hidden;
+}
+html[data-preload] .preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2rem;
+  background: var(--color-obsidian);
+  transition: clip-path 700ms var(--ease-curtain);
+  clip-path: inset(0 0 0 0);
+}
+html[data-preload="out"] .preloader {
+  clip-path: inset(0 0 100% 0);
+}
+.preloader-emblem {
+  width: min(42vw, 10rem);
+  aspect-ratio: 606 / 578;
+}
+.preloader-emblem svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.preloader-emblem path {
+  fill: var(--color-gold);
+  fill-opacity: 0;
+  stroke: var(--color-gold);
+  stroke-width: 3;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.preloader-count {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  letter-spacing: 0.3em;
+  color: var(--color-champagne);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Page curtain: a gold line sweeps, then the panel lifts (route changes only) */
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  pointer-events: none;
+  display: none;
+}
+.curtain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-obsidian);
+}
+.curtain::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--color-gold);
+  transform-origin: left;
+}
+html[data-leaving] .curtain {
+  display: block;
+}
+html[data-leaving] .curtain::before {
+  animation: curtain-cover 450ms var(--ease-curtain) both;
+}
+html[data-leaving] .curtain::after {
+  animation: curtain-line 450ms var(--ease-editorial) both;
+}
+.curtain[data-enter="true"] {
+  display: block;
+}
+.curtain[data-enter="true"]::before {
+  animation: curtain-lift 800ms var(--ease-curtain) 150ms both;
+}
+.curtain[data-enter="true"]::after {
+  animation: curtain-line-out 700ms var(--ease-editorial) both;
+}
+@keyframes curtain-cover {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes curtain-line {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes curtain-lift {
+  from { clip-path: inset(0 0 0 0); }
+  to { clip-path: inset(0 0 100% 0); }
+}
+@keyframes curtain-line-out {
+  from { transform: scaleX(1); transform-origin: right; }
+  to { transform: scaleX(0); transform-origin: right; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curtain,
+  html[data-leaving] .curtain {
+    display: none !important;
+  }
+}
+
+/* Legal pages */
+.legal h2 {
+  margin: 2.25rem 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 500;
+  color: var(--color-ivory);
+}
+.legal p {
+  margin: 0;
+}
+
+/* Colour-morphing backdrop (BackdropMorph). Sections go transparent only while it's active. */
+.backdrop-morph {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-obsidian);
+}
+html[data-morph] [data-bg] {
+  background-color: transparent !important;
+}
+html[data-morph] body {
+  background: transparent;
+}

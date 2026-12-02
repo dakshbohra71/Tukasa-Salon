@@ -1,0 +1,332 @@
+/*
+ * Global chrome: a fixed rounded frame with a dark margin, the top bar, the MENU tab,
+ * the full-screen menu and the scroll-progress rail. Everything is position: fixed and
+ * sits above page content; the frame never intercepts pointer events.
+ */
+
+.root {
+  --m: clamp(0.5rem, 1vw, 0.875rem); /* outer margin */
+  --r: clamp(0.875rem, 1.4vw, 1.375rem); /* corner radius */
+  --tab: clamp(3.25rem, 4.2vw, 4rem); /* MENU tab size */
+
+  /* Theme (dark by default). FrameChrome sets <html data-chrome="dark|light">
+     depending on which section is under the bar. */
+  --chrome-fg: var(--color-ivory);
+  --chrome-emblem: var(--color-champagne);
+  --chrome-scrim: var(--color-obsidian);
+  --chrome-rail: rgb(241 234 223 / 0.16);
+  --chrome-marker: var(--color-champagne);
+}
+
+/* Light theme over ivory sections: charcoal on ivory (guidelines: gold never carries on ivory) */
+:global(html[data-chrome="light"]) .root:not([data-open="true"]) {
+  --chrome-fg: var(--color-obsidian);
+  --chrome-emblem: var(--color-obsidian);
+  --chrome-scrim: var(--color-ivory);
+  --chrome-rail: rgb(25 24 23 / 0.18);
+  --chrome-marker: var(--color-obsidian);
+}
+
+/* The frame: an inset rounded window whose huge box-shadow paints the margin. */
+.frame {
+  position: fixed;
+  inset: calc(var(--m) + env(safe-area-inset-top, 0px)) var(--m) calc(var(--m) + env(safe-area-inset-bottom, 0px));
+  z-index: 70;
+  border-radius: var(--r);
+  box-shadow:
+    0 0 0 100vmax #0e0d0c,
+    inset 0 0 0 1px color-mix(in srgb, var(--chrome-fg) 9%, transparent);
+  pointer-events: none;
+}
+
+/* Soft scrim behind the bar once past the hero, so content never collides with it */
+.scrim {
+  position: fixed;
+  top: calc(var(--m) + env(safe-area-inset-top, 0px));
+  left: var(--m);
+  right: var(--m);
+  z-index: 70;
+  height: calc(var(--tab) + 2.5rem);
+  border-radius: var(--r) var(--r) 0 0;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--chrome-scrim) 92%, transparent) 0%,
+    color-mix(in srgb, var(--chrome-scrim) 70%, transparent) 55%,
+    transparent
+  );
+  opacity: 0;
+  transition:
+    opacity 600ms var(--ease-editorial),
+    background 600ms var(--ease-editorial);
+  pointer-events: none;
+}
+.root:not([data-open="true"]) .scrim {
+  opacity: 1;
+}
+
+/* logo */
+.brand {
+  transition: opacity 600ms var(--ease-editorial);
+}
+
+/* ---------- Top bar ---------- */
+
+.bar {
+  position: fixed;
+  top: calc(var(--m) + env(safe-area-inset-top, 0px));
+  left: var(--m);
+  right: var(--m);
+  z-index: 71;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  height: var(--tab);
+  padding-left: clamp(1.1rem, 2.2vw, 2rem);
+  pointer-events: auto;
+}
+
+.right {
+  display: flex;
+  align-items: flex-start;
+  pointer-events: auto;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.1rem, 1.8vw, 2.25rem);
+  height: var(--tab);
+  margin: 0 clamp(1.1rem, 1.8vw, 2rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  position: relative;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--chrome-fg) 75%, transparent);
+  text-decoration: none;
+  transition: color 500ms var(--ease-editorial);
+}
+.link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0.26em;
+  bottom: -0.5rem;
+  height: 1px;
+  background: var(--color-champagne);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 600ms var(--ease-editorial);
+}
+.link:hover {
+  color: var(--chrome-fg);
+}
+.link:hover::after {
+  transform: scaleX(1);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tab);
+  height: var(--tab);
+  border: 0;
+  border-top-right-radius: var(--r);
+  background: var(--color-champagne);
+  color: var(--color-obsidian);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 500ms var(--ease-editorial);
+}
+.tab:hover {
+  background: var(--color-ivory);
+}
+
+/* ---------- Progress rail ---------- */
+
+.rail {
+  position: fixed;
+  right: calc(var(--m) + clamp(0.9rem, 1.6vw, 1.5rem));
+  top: 50%;
+  z-index: 71;
+  width: 1px;
+  height: clamp(7rem, 22vh, 12rem);
+  translate: 0 -50%;
+  background: var(--chrome-rail);
+  pointer-events: none;
+  transition: background-color 500ms var(--ease-editorial);
+}
+
+.marker {
+  position: absolute;
+  left: -1px;
+  top: 0;
+  width: 3px;
+  height: 1.5rem;
+  background: var(--chrome-marker);
+  transition: background-color 500ms var(--ease-editorial);
+  will-change: transform;
+}
+
+/* ---------- Menu overlay ---------- */
+
+.menu {
+  position: fixed;
+  inset: 0;
+  z-index: 69;
+  display: grid;
+  align-content: center;
+  padding: 6rem clamp(1.5rem, 8vw, 9rem) 4rem;
+  background: rgb(25 24 23 / 0.98);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 700ms var(--ease-editorial),
+    visibility 0s linear 700ms;
+}
+.menu[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 700ms var(--ease-editorial),
+    visibility 0s;
+}
+
+.menuList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menuItem {
+  border-bottom: 1px solid rgb(241 234 223 / 0.1);
+  overflow: hidden;
+}
+
+.menuLink {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+  padding: 1.1rem 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 6vw, 5.5rem);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--color-ivory);
+  text-decoration: none;
+  transform: translateY(110%);
+  transition:
+    transform 900ms var(--ease-editorial),
+    color 400ms var(--ease-editorial);
+  transition-delay: calc(var(--i) * 70ms);
+}
+.menu[data-open="true"] .menuLink {
+  transform: none;
+}
+.menuLink:hover {
+  color: var(--color-champagne);
+}
+
+.menuIndex {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--color-gold);
+}
+
+.menuFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 3rem;
+}
+
+/* Primary CTA: a slim outlined pill with space before the MENU tab (one filled block only) */
+.book {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  height: 2.5rem;
+  margin-right: clamp(1rem, 1.6vw, 1.5rem);
+  padding: 0 1.25rem;
+  border: 1px solid var(--color-gold);
+  border-radius: 9999px;
+  color: var(--chrome-fg);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 400ms var(--ease-editorial),
+    color 400ms var(--ease-editorial);
+}
+@media (hover: hover) {
+  .book:hover {
+    background: var(--color-gold);
+    color: var(--color-obsidian);
+  }
+}
+
+@media (max-width: 1199.98px) {
+  .links {
+    display: none;
+  }
+}
+
+@media (max-width: 767.98px) {
+  /* phones get the sticky bottom booking bar instead */
+  .book {
+    display: none;
+  }
+  .rail {
+    display: none;
+  }
+}
+
+/* Header behaviour: transparent over the hero, glass once scrolled, hides on scroll down */
+.bar,
+.scrim {
+  transition:
+    transform 600ms var(--ease-editorial),
+    opacity 600ms var(--ease-editorial);
+}
+.root:not([data-scrolled="true"]) .scrim {
+  opacity: 0;
+}
+.root[data-scrolled="true"]:not([data-open="true"]) .scrim {
+  opacity: 1;
+  background: color-mix(in srgb, var(--chrome-scrim) 94%, transparent);
+  height: var(--tab);
+  border-bottom: 1px solid color-mix(in srgb, var(--chrome-fg) 10%, transparent);
+}
+.root[data-hidden="true"]:not([data-open="true"]) .bar,
+.root[data-hidden="true"]:not([data-open="true"]) .scrim {
+  transform: translateY(calc(-100% - 1.5rem));
+}
+@media (prefers-reduced-motion: reduce) {
+  .root[data-hidden="true"] .bar,
+  .root[data-hidden="true"] .scrim {
+    transform: none;
+  }
+}

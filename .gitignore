@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.data/
+
+# Secrets: only the template is committed
+.env*
+!.env.example
+
+# Reference screen recording of another website (not Tukasa footage): never publish
+public/images/video.mp4
+# Full-size original of the hero banner (the site uses public/images/hero-banner.jpg)
+/hero-banner.jpg

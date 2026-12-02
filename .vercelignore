@@ -1,0 +1,8 @@
+node_modules
+.next
+.data
+*.tsbuildinfo
+.env*
+
+# Reference screen recording of another website (not Tukasa footage): never publish
+public/images/video.mp4
