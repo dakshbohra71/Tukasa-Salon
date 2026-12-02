@@ -3,13 +3,15 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
+import { BookButton } from "@/components/site/BookButton";
+import type { BookAction } from "@/lib/salon/book-action";
 import type { Review } from "@/lib/salon/content";
 import s from "@/components/fx/fx.module.css";
 
-type Props = { value: number; count: number; reviews: Review[]; mapsUrl: string; asOf: string | null };
+type Props = { value: number; count: number; reviews: Review[]; mapsUrl: string; asOf: string | null; book: BookAction | null };
 
 /** Rating counter + gold star fill on view, and an auto-advancing quote carousel (real reviews only). */
-export function ReviewsShowcase({ value, count, reviews, mapsUrl, asOf }: Props) {
+export function ReviewsShowcase({ value, count, reviews, mapsUrl, asOf, book }: Props) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
   // same first render on server and client (avoids a hydration mismatch); final values set after mount
@@ -110,6 +112,11 @@ export function ReviewsShowcase({ value, count, reviews, mapsUrl, asOf }: Props)
                 </button>
               </div>
             )}
+          </div>
+        )}
+        {book && (
+          <div className={s.reviewsCta}>
+            <BookButton action={book} cta="reviews" className="btn-gold" primary />
           </div>
         )}
       </div>

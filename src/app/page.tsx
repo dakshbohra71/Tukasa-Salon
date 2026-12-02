@@ -12,9 +12,11 @@ import { StoryPinned } from "@/components/home/StoryPinned";
 import { FloatingWhatsApp } from "@/components/site/FloatingWhatsApp";
 import { FrameChrome, type NavLink } from "@/components/site/FrameChrome";
 import { JsonLd } from "@/components/site/JsonLd";
+import { CallDialog } from "@/components/site/CallDialog";
 import { MobileActionBar } from "@/components/site/MobileActionBar";
 import { beforeAfter, gallery, hero, statement } from "@/content/home";
 import { getRating } from "@/lib/google";
+import type { BookAction } from "@/lib/salon/book-action";
 import { site, telHref, waHref } from "@/lib/salon/content";
 import { bookingAvailability, getSalon, showPrices, showSchedule } from "@/lib/salon/settings";
 import { SmoothScroll } from "@/lib/smooth-scroll";
@@ -47,13 +49,15 @@ export default async function HomePage() {
   const faqs = [...site.faq, ...(schedule ? site.verifiedFaq(cancelHours) : [])];
   const wa = site.contact.whatsapp ? waHref(site.contact.whatsapp, site.whatsappMessage) : null;
   const tel = site.contact.phone ? telHref(site.contact.phone) : null;
+  // every "Book appointment" button: online when open, otherwise a call to the salon
+  const book: BookAction | null = bookingOpen ? { kind: "online" } : tel ? { kind: "call", href: tel, phones: site.contact.phones } : null;
 
   return (
     <SmoothScroll>
       <Preloader />
       <JsonLd salon={salon} showHours={schedule} showPrices={prices} />
       <BackdropMorph />
-      <FrameChrome links={links} bookingOpen={bookingOpen} callHref={tel} />
+      <FrameChrome links={links} book={book} />
       <main>
         <HeroCinematic
           eyebrow={hero.eyebrow}
@@ -62,8 +66,8 @@ export default async function HomePage() {
           image={hero.image}
           video={hero.video}
           facts={facts}
-          bookingOpen={bookingOpen}
-          call={tel && site.contact.phone ? { href: tel, phone: site.contact.phone } : null}
+          book={book}
+          phone={site.contact.phone}
           secondary={prices ? { label: "View prices", href: "#prices" } : { label: "Explore services", href: "#services" }}
           rating={{ value: rating.value, count: rating.count, href: site.mapsUrl }}
         />
@@ -71,20 +75,21 @@ export default async function HomePage() {
           {...statement(salon.services.length, salon.categories.length)}
           link={prices ? { label: "See the full menu", href: "#prices" } : { label: "Explore services", href: "#services" }}
         />
-        <ServicesShowcase categories={salon.categories} services={salon.services} prices={prices} bookingOpen={bookingOpen} />
+        <ServicesShowcase categories={salon.categories} services={salon.services} prices={prices} bookingOpen={bookingOpen} book={book} />
         <OffersStrip />
-        {prices && <PriceMenu categories={salon.categories} services={salon.services} bookingOpen={bookingOpen} showDuration={schedule} />}
+        {prices && <PriceMenu categories={salon.categories} services={salon.services} bookingOpen={bookingOpen} book={book} showDuration={schedule} />}
         <StoryPinned meaning={site.story.meaning} body={site.story.body} forEveryone={site.story.forEveryone} />
         <Gallery photos={gallery} instagram={site.contact.instagram} beforeAfter={beforeAfter} />
         <TeamSection salon={salon} />
-        <ReviewsShowcase value={rating.value} count={rating.count} reviews={rating.reviews} mapsUrl={site.mapsUrl} asOf={rating.live ? null : site.rating.asOf} />
-        <HowItWorks bookingOpen={bookingOpen} />
+        <ReviewsShowcase value={rating.value} count={rating.count} reviews={rating.reviews} mapsUrl={site.mapsUrl} asOf={rating.live ? null : site.rating.asOf} book={book} />
+        <HowItWorks book={book} />
         <FaqSection faqs={faqs} />
-        <VisitSection salon={salon} showHours={schedule} bookingOpen={bookingOpen} />
+        <VisitSection salon={salon} showHours={schedule} book={book} />
       </main>
-      <SiteFooter salon={salon} showHours={schedule} links={links} bookingOpen={bookingOpen} />
-      <MobileActionBar bookingOpen={bookingOpen} whatsappHref={wa} telHref={tel} />
+      <SiteFooter salon={salon} showHours={schedule} links={links} book={book} />
+      <MobileActionBar book={book} whatsappHref={wa} telHref={tel} />
       {wa && <FloatingWhatsApp href={wa} />}
+      {book?.kind === "call" && <CallDialog phones={book.phones} whatsappHref={wa} mapsUrl={site.mapsUrl} address={site.address.lines.join(", ")} />}
       <Cursor />
     </SmoothScroll>
   );

@@ -1,15 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 
 import { LogoLockup } from "@/components/brand/Logo";
+import { BookButton } from "@/components/site/BookButton";
+import type { BookAction } from "@/lib/salon/book-action";
 import { useSmoothScroll } from "@/lib/smooth-scroll";
 import s from "./FrameChrome.module.css";
 
 export type NavLink = { label: string; href: string };
 
-export function FrameChrome({ links, bookingOpen, callHref = null }: { links: NavLink[]; bookingOpen: boolean; callHref?: string | null }) {
+export function FrameChrome({ links, book }: { links: NavLink[]; book: BookAction | null }) {
   const [open, setOpen] = useState(false);
   const markerRef = useRef<HTMLSpanElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
@@ -114,16 +115,7 @@ export function FrameChrome({ links, bookingOpen, callHref = null }: { links: Na
               ))}
             </ul>
           </nav>
-          {bookingOpen && (
-            <Link href="/book" className={s.book} data-cta="header">
-              Book appointment
-            </Link>
-          )}
-          {!bookingOpen && callHref && (
-            <a href={callHref} className={s.book} data-cta="header-call" data-track="call_click" data-track-location="header">
-              Book appointment
-            </a>
-          )}
+          {book && <BookButton action={book} cta="header" icon={false} className={s.book} />}
           <button type="button" className={s.tab} aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen((o) => !o)}>
             {open ? "Close" : "Menu"}
           </button>
@@ -147,16 +139,7 @@ export function FrameChrome({ links, bookingOpen, callHref = null }: { links: Na
         </ul>
         <div className={s.menuFoot}>
           <span className="eyebrow text-taupe">Chembur · Mumbai</span>
-          {bookingOpen && (
-            <Link href="/book" className="btn-gold" data-cta="menu">
-              Book appointment
-            </Link>
-          )}
-          {!bookingOpen && callHref && (
-            <a href={callHref} className="btn-gold" data-cta="menu-call" data-track="call_click" data-track-location="menu">
-              Book appointment · call
-            </a>
-          )}
+          {book && <BookButton action={book} cta="menu" className="btn-gold" />}
         </div>
       </div>
     </div>

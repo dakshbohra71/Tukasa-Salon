@@ -1079,3 +1079,9 @@
     padding: 0.7rem 0;
   }
 }
+
+/* Reviews: booking button right after the social proof */
+.reviewsCta {
+  display: flex;
+  margin-top: clamp(3rem, 6vw, 4rem);
+}

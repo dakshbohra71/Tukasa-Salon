@@ -74,7 +74,14 @@ export const gallery: Photo[] = [
 /** Before/after pairs: only real client work, shared with consent. Hidden while empty. */
 export const beforeAfter: { before: Photo; after: Photo; label: string }[] = [];
 
-export const howItWorks = (whatsapp: boolean) => [
+export const howItWorks = (mode: "online" | "call", whatsapp: boolean) =>
+  mode === "call"
+    ? [
+        { title: "Choose your services", text: "Browse our services and prices to see what you'd like." },
+        { title: "Call the salon", text: "Ring us and we'll find a time that suits you." },
+        { title: "Come in and relax", text: "No advance payment. Just come in at your time." },
+      ]
+    : [
   { title: "Choose your services", text: "Pick one or more services. You'll see the duration and price before you book." },
   { title: "Pick a time", text: "Only genuinely free slots are shown, matched to the length of your appointment." },
   {

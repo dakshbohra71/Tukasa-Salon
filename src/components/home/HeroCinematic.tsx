@@ -7,7 +7,9 @@ import Link from "next/link";
 import { useEffect, useRef, type CSSProperties } from "react";
 
 import { SmartVideo } from "@/components/fx/SmartVideo";
+import { BookButton } from "@/components/site/BookButton";
 import type { Photo, Video } from "@/content/home";
+import type { BookAction } from "@/lib/salon/book-action";
 import { useSmoothScroll } from "@/lib/smooth-scroll";
 import s from "@/components/fx/fx.module.css";
 
@@ -22,16 +24,15 @@ type Props = {
   image: Photo;
   video: Video | null;
   facts: Fact[];
-  bookingOpen: boolean;
-  /** While online booking is closed, "Book appointment" calls the salon instead. */
-  call: { href: string; phone: string } | null;
+  book: BookAction | null;
+  /** shown under the buttons while booking is by phone */
+  phone: string | null;
   secondary: { label: string; href: string };
   rating: { value: number; count: number; href: string } | null;
 };
 
 /** Full-bleed cinematic hero: Ken Burns media, mouse parallax, masked word-by-word headline. */
-export function HeroCinematic({ eyebrow, lines, lede, image, video, facts, bookingOpen, call, secondary, rating }: Props) {
-  const callToBook = !bookingOpen && call;
+export function HeroCinematic({ eyebrow, lines, lede, image, video, facts, book, phone, secondary, rating }: Props) {
   const root = useRef<HTMLElement>(null);
   const { scrollTo } = useSmoothScroll();
   let w = 0;
@@ -116,23 +117,11 @@ export function HeroCinematic({ eyebrow, lines, lede, image, video, facts, booki
           {lede}
         </p>
         <div data-primary-cta className={`${s.heroCtas} ${s.intro}`} style={{ "--d": w + 3 } as CSSProperties}>
-          {bookingOpen && (
-            <Link href="/book" data-magnetic data-cta="hero" className={`btn-gold ${s.shimmer} ${s.heroBtn}`}>
-              Book appointment
-            </Link>
-          )}
-          {callToBook && (
-            <a href={call.href} data-magnetic data-cta="hero-call" data-track="call_click" data-track-location="hero" className={`btn-gold ${s.shimmer} ${s.heroBtn} ${s.callBtn}`} aria-label={`Book an appointment: call ${call.phone}`}>
-              <svg className={s.ring} width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-                <path d="M5 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L14 12l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z" />
-              </svg>
-              Book appointment
-            </a>
-          )}
+          {book && <BookButton action={book} cta="hero" magnetic className={`btn-gold ${s.shimmer} ${s.heroBtn} ${s.callBtn}`} iconClassName={s.ring} />}
           <a
             href={secondary.href}
             data-magnetic
-            className={`${bookingOpen || callToBook ? "btn-outline" : "btn-gold"} ${s.heroBtn}`}
+            className={`${book ? "btn-outline" : "btn-gold"} ${s.heroBtn}`}
             onClick={(e) => {
               if (!secondary.href.startsWith("#")) return;
               e.preventDefault();
@@ -141,10 +130,10 @@ export function HeroCinematic({ eyebrow, lines, lede, image, video, facts, booki
           >
             {secondary.label}
           </a>
-          {callToBook && (
-            <a href={call.href} className={s.callNote} data-track="call_click" data-track-location="hero-note">
-              Bookings by phone · <span>{call.phone}</span>
-            </a>
+          {book?.kind === "call" && phone && (
+            <BookButton action={book} cta="hero-note" icon={false} className={s.callNote}>
+              Bookings by phone · <span>{phone}</span>
+            </BookButton>
           )}
         </div>
         <div className={`${s.heroMeta} ${s.intro}`} style={{ "--d": w + 4 } as CSSProperties}>

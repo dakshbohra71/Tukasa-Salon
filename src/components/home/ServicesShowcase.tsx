@@ -7,21 +7,23 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 import { SmartVideo } from "@/components/fx/SmartVideo";
+import { BookButton } from "@/components/site/BookButton";
 import { categoryMedia } from "@/content/home";
 import { formatPrice } from "@/lib/booking/time";
+import type { BookAction } from "@/lib/salon/book-action";
 import type { Category, Service } from "@/lib/salon/types";
 import s from "@/components/fx/fx.module.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
-type Props = { categories: Category[]; services: Service[]; prices: boolean; bookingOpen: boolean };
+type Props = { categories: Category[]; services: Service[]; prices: boolean; bookingOpen: boolean; book: BookAction | null };
 
 /**
  * Desktop and phones: the section pins and the category panels travel horizontally as you scroll
  * (phones keep the 9:16 cards; each card tilts into place and its photo drifts against the travel).
  * Reduced motion: a swipeable Reels-style 9:16 carousel (no pinning).
  */
-export function ServicesShowcase({ categories, services, prices, bookingOpen }: Props) {
+export function ServicesShowcase({ categories, services, prices, bookingOpen, book }: Props) {
   const root = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -136,10 +138,10 @@ export function ServicesShowcase({ categories, services, prices, bookingOpen }: 
                       ))}
                     </ul>
                   )}
-                  {bookingOpen && (
-                    <Link href={`/book?category=${c.id}`} className="btn-gold" data-magnetic data-cta={`services-${c.id}`}>
+                  {book && (
+                    <BookButton action={book} query={`?category=${c.id}`} cta={`services-${c.id}`} className="btn-gold" magnetic>
                       Book {c.label.toLowerCase()}
-                    </Link>
+                    </BookButton>
                   )}
                 </div>
               </article>

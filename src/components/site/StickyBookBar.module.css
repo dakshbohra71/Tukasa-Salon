@@ -67,3 +67,39 @@
     transform: translateY(-3px);
   }
 }
+
+/* Desktop: floating "Book appointment" once the hero buttons have scrolled away
+   (the header hides while scrolling down, taking its button with it) */
+@media (min-width: 768px) {
+  .bar {
+    --m: clamp(0.5rem, 1vw, 0.875rem);
+    position: fixed;
+    right: calc(var(--m) + 1.5rem);
+    bottom: calc(var(--m) + 1.5rem);
+    z-index: 72;
+    display: flex;
+    opacity: 0;
+    transform: translateY(calc(100% + 2rem));
+    transition: transform 500ms var(--ease-editorial), opacity 300ms ease;
+  }
+  .bar[data-show="true"] {
+    opacity: 1;
+    transform: none;
+  }
+  .bar[data-wa="true"] {
+    right: calc(var(--m) + 6rem);
+  }
+  .bar .icon {
+    display: none;
+  }
+  .btn {
+    min-height: 3.25rem;
+    padding: 0 1.6rem;
+    box-shadow: 0 0.9rem 2.2rem rgb(0 0 0 / 0.38);
+  }
+}
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
+  .bar {
+    transition: opacity 200ms ease;
+  }
+}

@@ -3,15 +3,17 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { BookButton } from "@/components/site/BookButton";
 import { formatDuration, formatPrice } from "@/lib/booking/time";
+import type { BookAction } from "@/lib/salon/book-action";
 import type { Category, Service } from "@/lib/salon/types";
 import { Head } from "./SectionHead";
 import s from "./sections.module.css";
 
-type Props = { categories: Category[]; services: Service[]; bookingOpen: boolean; showDuration: boolean };
+type Props = { categories: Category[]; services: Service[]; bookingOpen: boolean; book: BookAction | null; showDuration: boolean };
 
 /** Full price menu: category tabs → collapsible sections. Rows deep-link into booking when it's open. */
-export function PriceMenu({ categories, services, bookingOpen, showDuration }: Props) {
+export function PriceMenu({ categories, services, bookingOpen, book, showDuration }: Props) {
   const [tab, setTab] = useState(categories[0]?.id);
   const groups = useMemo(() => {
     const map = new Map<string, Service[]>();
@@ -74,6 +76,12 @@ export function PriceMenu({ categories, services, bookingOpen, showDuration }: P
             </details>
           ))}
         </div>
+        {book && (
+          <div className={s.menuCta}>
+            <p>{book.kind === "call" ? "Found your service? Call us and we'll find a time that suits you." : "Found your service? Book it online."}</p>
+            <BookButton action={book} cta="price-menu" className="btn-gold" primary />
+          </div>
+        )}
       </div>
     </section>
   );

@@ -2,8 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { Emblem, Wordmark } from "@/components/brand/Logo";
+import { BookButton } from "@/components/site/BookButton";
 import { howItWorks } from "@/content/home";
 import { site, telHref, waHref } from "@/lib/salon/content";
+import type { BookAction } from "@/lib/salon/book-action";
 import type { Salon } from "@/lib/salon/types";
 import { OpenStatus } from "./OpenStatus";
 import { Reveal } from "./Reveal";
@@ -59,13 +61,14 @@ export function TeamSection({ salon }: { salon: Salon }) {
 }
 
 /* ------------------------------------------------------------------ 9 · How booking works */
-export function HowItWorks({ bookingOpen }: { bookingOpen: boolean }) {
+export function HowItWorks({ book }: { book: BookAction | null }) {
+  if (!book) return null;
   return (
     <section data-chrome-zone="light" data-bg="ivory" className={`${s.section} ${s.light}`} aria-labelledby="how-title">
       <div className={s.inner}>
-        <Head center eyebrow="How booking works" title={<span id="how-title">Three steps, one minute</span>} />
+        <Head center eyebrow="How booking works" title={<span id="how-title">{book.kind === "call" ? "Three steps, one call" : "Three steps, one minute"}</span>} />
         <ol className={s.steps}>
-          {howItWorks(Boolean(site.contact.whatsapp)).map((st, i) => (
+          {howItWorks(book.kind, Boolean(site.contact.whatsapp)).map((st, i) => (
             <Reveal as="li" key={st.title} className={s.stepCard} delay={i}>
               <span className={s.stepNum}>{i + 1}</span>
               <h3>{st.title}</h3>
@@ -73,13 +76,9 @@ export function HowItWorks({ bookingOpen }: { bookingOpen: boolean }) {
             </Reveal>
           ))}
         </ol>
-        {bookingOpen && (
-          <div className={s.stepsCta}>
-            <Link href="/book" className="btn-gold" data-primary-cta data-cta="how-it-works">
-              Book appointment
-            </Link>
-          </div>
-        )}
+        <div className={s.stepsCta}>
+          <BookButton action={book} cta="how-it-works" className="btn-gold" primary />
+        </div>
       </div>
     </section>
   );
@@ -105,7 +104,7 @@ export function FaqSection({ faqs }: { faqs: { q: string; a: string }[] }) {
 }
 
 /* ------------------------------------------------------------------ 11 · Visit */
-export function VisitSection({ salon, showHours, bookingOpen }: { salon: Salon; showHours: boolean; bookingOpen: boolean }) {
+export function VisitSection({ salon, showHours, book }: { salon: Salon; showHours: boolean; book: BookAction | null }) {
   const { phone, whatsapp, email } = site.contact;
   const embed = `https://maps.google.com/maps?q=${encodeURIComponent(site.name)}&ll=${site.geo.lat},${site.geo.lng}&z=17&output=embed`;
   return (
@@ -160,11 +159,7 @@ export function VisitSection({ salon, showHours, bookingOpen }: { salon: Salon; 
             </ul>
           )}
           <div className={s.ctaRow}>
-            {bookingOpen && (
-              <Link href="/book" className="btn-gold" data-primary-cta data-cta="visit">
-                Book appointment
-              </Link>
-            )}
+            {book && <BookButton action={book} cta="visit" className="btn-gold" primary />}
             <a href={site.mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-outline" data-cta="directions">
               Get directions
             </a>
@@ -179,7 +174,7 @@ export function VisitSection({ salon, showHours, bookingOpen }: { salon: Salon; 
 }
 
 /* ------------------------------------------------------------------ 12 · Footer */
-export function SiteFooter({ salon, showHours, links, bookingOpen }: { salon: Salon; showHours: boolean; links: { label: string; href: string }[]; bookingOpen: boolean }) {
+export function SiteFooter({ salon, showHours, links, book }: { salon: Salon; showHours: boolean; links: { label: string; href: string }[]; book: BookAction | null }) {
   const { phone, whatsapp, email, instagram } = site.contact;
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   return (
@@ -202,9 +197,9 @@ export function SiteFooter({ salon, showHours, links, bookingOpen }: { salon: Sa
                 </a>
               </li>
             ))}
-            {bookingOpen && (
+            {book && (
               <li>
-                <Link href="/book">Book appointment</Link>
+                <BookButton action={book} cta="footer" icon={false} className="link-draw" />
               </li>
             )}
           </ul>

@@ -1,17 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import type { BookAction } from "@/lib/salon/book-action";
+import { BookButton } from "./BookButton";
 import s from "./StickyBookBar.module.css";
 
-type Props = { bookingOpen: boolean; whatsappHref: string | null; telHref: string | null };
+type Props = { book: BookAction | null; whatsappHref: string | null; telHref: string | null };
 
 /**
- * Mobile bottom bar: [Book appointment] [WhatsApp] [Call] (each only when available).
+ * Mobile bottom bar: [Book appointment] [WhatsApp] [Call] (each only when available); on desktop a
+ * floating "Book appointment" button in the bottom-right corner.
  * Appears once the hero's buttons scroll away; steps aside while another booking button is on screen.
  */
-export function MobileActionBar({ bookingOpen, whatsappHref, telHref }: Props) {
+export function MobileActionBar({ book, whatsappHref, telHref }: Props) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -43,15 +45,11 @@ export function MobileActionBar({ bookingOpen, whatsappHref, telHref }: Props) {
     };
   }, []);
 
-  if (!bookingOpen && !whatsappHref && !telHref) return null;
+  if (!book && !whatsappHref && !telHref) return null;
 
   return (
-    <div className={s.bar} data-show={show} aria-hidden={!show} inert={!show}>
-      {bookingOpen && (
-        <Link href="/book" className={`btn-gold ${s.btn}`} data-cta="sticky-mobile">
-          Book appointment
-        </Link>
-      )}
+    <div className={s.bar} data-show={show} data-wa={Boolean(whatsappHref)} aria-hidden={!show} inert={!show}>
+      {book && <BookButton action={book} cta="sticky" className={`btn-gold ${s.btn}`} />}
       {whatsappHref && (
         <a href={whatsappHref} className={s.icon} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" data-track="whatsapp_click" data-track-location="mobile_bar">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -59,15 +57,7 @@ export function MobileActionBar({ bookingOpen, whatsappHref, telHref }: Props) {
           </svg>
         </a>
       )}
-      {telHref && !bookingOpen && (
-        <a href={telHref} className={`btn-gold ${s.btn}`} data-track="call_click" data-track-location="mobile_bar" aria-label="Book an appointment: call the salon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-            <path d="M5 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L14 12l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z" />
-          </svg>
-          Book appointment
-        </a>
-      )}
-      {telHref && bookingOpen && (
+      {telHref && book?.kind === "online" && (
         <a href={telHref} className={s.icon} aria-label="Call the salon" data-track="call_click" data-track-location="mobile_bar">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <path d="M5 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L14 12l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z" />
