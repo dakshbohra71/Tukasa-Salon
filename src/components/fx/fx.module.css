@@ -197,6 +197,45 @@
   min-height: 3.25rem;
   padding: 0 1.75rem;
 }
+/* call-to-book (while online booking is closed): phone icon gives a small ring now and then */
+.callBtn {
+  gap: 0.7rem;
+}
+.ring {
+  flex: none;
+  transform-origin: 50% 60%;
+  animation: ring 4.5s ease-in-out 3s infinite;
+}
+@keyframes ring {
+  0%, 82%, 100% { transform: rotate(0); }
+  85% { transform: rotate(-16deg); }
+  88% { transform: rotate(14deg); }
+  91% { transform: rotate(-10deg); }
+  94% { transform: rotate(6deg); }
+}
+.hero[data-offscreen="true"] .ring {
+  animation-play-state: paused;
+}
+.callNote {
+  flex-basis: 100%;
+  margin-top: 0.35rem;
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  color: rgb(241 234 223 / 0.62);
+  text-decoration: none;
+}
+.callNote span {
+  color: var(--color-champagne);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.callNote:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring { animation: none; }
+}
 .shimmer::after {
   content: "";
   position: absolute;

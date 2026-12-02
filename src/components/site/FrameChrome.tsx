@@ -9,7 +9,7 @@ import s from "./FrameChrome.module.css";
 
 export type NavLink = { label: string; href: string };
 
-export function FrameChrome({ links, bookingOpen }: { links: NavLink[]; bookingOpen: boolean }) {
+export function FrameChrome({ links, bookingOpen, callHref = null }: { links: NavLink[]; bookingOpen: boolean; callHref?: string | null }) {
   const [open, setOpen] = useState(false);
   const markerRef = useRef<HTMLSpanElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
@@ -119,6 +119,11 @@ export function FrameChrome({ links, bookingOpen }: { links: NavLink[]; bookingO
               Book appointment
             </Link>
           )}
+          {!bookingOpen && callHref && (
+            <a href={callHref} className={s.book} data-cta="header-call" data-track="call_click" data-track-location="header">
+              Book appointment
+            </a>
+          )}
           <button type="button" className={s.tab} aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen((o) => !o)}>
             {open ? "Close" : "Menu"}
           </button>
@@ -146,6 +151,11 @@ export function FrameChrome({ links, bookingOpen }: { links: NavLink[]; bookingO
             <Link href="/book" className="btn-gold" data-cta="menu">
               Book appointment
             </Link>
+          )}
+          {!bookingOpen && callHref && (
+            <a href={callHref} className="btn-gold" data-cta="menu-call" data-track="call_click" data-track-location="menu">
+              Book appointment · call
+            </a>
           )}
         </div>
       </div>

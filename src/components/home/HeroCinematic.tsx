@@ -23,12 +23,15 @@ type Props = {
   video: Video | null;
   facts: Fact[];
   bookingOpen: boolean;
+  /** While online booking is closed, "Book appointment" calls the salon instead. */
+  call: { href: string; phone: string } | null;
   secondary: { label: string; href: string };
   rating: { value: number; count: number; href: string } | null;
 };
 
 /** Full-bleed cinematic hero: Ken Burns media, mouse parallax, masked word-by-word headline. */
-export function HeroCinematic({ eyebrow, lines, lede, image, video, facts, bookingOpen, secondary, rating }: Props) {
+export function HeroCinematic({ eyebrow, lines, lede, image, video, facts, bookingOpen, call, secondary, rating }: Props) {
+  const callToBook = !bookingOpen && call;
   const root = useRef<HTMLElement>(null);
   const { scrollTo } = useSmoothScroll();
   let w = 0;
@@ -118,10 +121,18 @@ export function HeroCinematic({ eyebrow, lines, lede, image, video, facts, booki
               Book appointment
             </Link>
           )}
+          {callToBook && (
+            <a href={call.href} data-magnetic data-cta="hero-call" data-track="call_click" data-track-location="hero" className={`btn-gold ${s.shimmer} ${s.heroBtn} ${s.callBtn}`} aria-label={`Book an appointment: call ${call.phone}`}>
+              <svg className={s.ring} width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                <path d="M5 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L14 12l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z" />
+              </svg>
+              Book appointment
+            </a>
+          )}
           <a
             href={secondary.href}
             data-magnetic
-            className={`${bookingOpen ? "btn-outline" : "btn-gold"} ${s.heroBtn}`}
+            className={`${bookingOpen || callToBook ? "btn-outline" : "btn-gold"} ${s.heroBtn}`}
             onClick={(e) => {
               if (!secondary.href.startsWith("#")) return;
               e.preventDefault();
@@ -130,6 +141,11 @@ export function HeroCinematic({ eyebrow, lines, lede, image, video, facts, booki
           >
             {secondary.label}
           </a>
+          {callToBook && (
+            <a href={call.href} className={s.callNote} data-track="call_click" data-track-location="hero-note">
+              Bookings by phone · <span>{call.phone}</span>
+            </a>
+          )}
         </div>
         <div className={`${s.heroMeta} ${s.intro}`} style={{ "--d": w + 4 } as CSSProperties}>
           {rating && (

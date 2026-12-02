@@ -60,8 +60,11 @@ export function MobileActionBar({ bookingOpen, whatsappHref, telHref }: Props) {
         </a>
       )}
       {telHref && !bookingOpen && (
-        <a href={telHref} className={`btn-gold ${s.btn}`} data-track="call_click" data-track-location="mobile_bar">
-          Call to book
+        <a href={telHref} className={`btn-gold ${s.btn}`} data-track="call_click" data-track-location="mobile_bar" aria-label="Book an appointment: call the salon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+            <path d="M5 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L14 12l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z" />
+          </svg>
+          Book appointment
         </a>
       )}
       {telHref && bookingOpen && (

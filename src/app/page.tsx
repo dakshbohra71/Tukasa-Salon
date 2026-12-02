@@ -53,7 +53,7 @@ export default async function HomePage() {
       <Preloader />
       <JsonLd salon={salon} showHours={schedule} showPrices={prices} />
       <BackdropMorph />
-      <FrameChrome links={links} bookingOpen={bookingOpen} />
+      <FrameChrome links={links} bookingOpen={bookingOpen} callHref={tel} />
       <main>
         <HeroCinematic
           eyebrow={hero.eyebrow}
@@ -63,6 +63,7 @@ export default async function HomePage() {
           video={hero.video}
           facts={facts}
           bookingOpen={bookingOpen}
+          call={tel && site.contact.phone ? { href: tel, phone: site.contact.phone } : null}
           secondary={prices ? { label: "View prices", href: "#prices" } : { label: "Explore services", href: "#services" }}
           rating={{ value: rating.value, count: rating.count, href: site.mapsUrl }}
         />
