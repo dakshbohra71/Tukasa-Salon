@@ -377,6 +377,12 @@
 .panelMedia img {
   object-fit: cover;
 }
+/* inner layer the photo drifts on (GSAP); kept separate from the reveal's `scale` on the img */
+.panelDrift {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
 .panelShade {
   position: absolute;
   inset: 0;
@@ -513,6 +519,63 @@
     left: var(--edge);
     right: var(--edge);
     bottom: 2.5rem;
+    display: block;
+    height: 1px;
+    background: rgb(25 24 23 / 0.14);
+  }
+  .progressBar {
+    position: absolute;
+    inset: 0;
+    background: #7a5c2e;
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+}
+
+/* phones: same pinned horizontal travel as desktop, with the 9:16 overlay cards */
+@media (max-width: 1023.98px) {
+  .showcase[data-pinned="true"] .showcaseViewport {
+    height: 100svh;
+    padding: 0;
+    overflow: hidden;
+  }
+  .showcase[data-pinned="true"] .showcaseTrack {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    width: max-content;
+    will-change: transform;
+  }
+  .showcase[data-pinned="true"] .showcaseIntro {
+    flex: 0 0 min(84vw, 30rem);
+    padding: 0 8vw 0 var(--edge);
+  }
+  .showcase[data-pinned="true"] .panelsRow {
+    overflow: visible;
+    scroll-snap-type: none;
+    gap: 1rem;
+    padding: 0 var(--edge) 0 0;
+  }
+  .showcase[data-pinned="true"] .panel {
+    flex: none;
+    height: min(68svh, 138vw);
+    aspect-ratio: 9 / 16;
+    will-change: transform;
+  }
+  .showcase[data-pinned="true"] .panelMedia {
+    height: 100%;
+  }
+  .showcase[data-pinned="true"] .hintDesktop {
+    display: inline;
+  }
+  .showcase[data-pinned="true"] .hintMobile {
+    display: none;
+  }
+  .showcase[data-pinned="true"] .progressTrack {
+    position: absolute;
+    left: var(--edge);
+    right: var(--edge);
+    bottom: 1.75rem;
     display: block;
     height: 1px;
     background: rgb(25 24 23 / 0.14);
@@ -756,6 +819,11 @@
   display: block;
   width: 100%;
   height: auto;
+}
+/* phones: the photo drifts on this layer; the reveal element above stays untransformed so its
+   visibility observer keeps working */
+.tileDrift {
+  display: block;
 }
 @media (min-width: 768px) {
   .cols {

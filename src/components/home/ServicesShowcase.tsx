@@ -17,8 +17,9 @@ gsap.registerPlugin(ScrollTrigger);
 type Props = { categories: Category[]; services: Service[]; prices: boolean; bookingOpen: boolean };
 
 /**
- * Desktop: the section pins and the category panels travel horizontally as you scroll.
- * Mobile / reduced motion: a swipeable Reels-style 9:16 carousel (no pinning).
+ * Desktop and phones: the section pins and the category panels travel horizontally as you scroll
+ * (phones keep the 9:16 cards; each card tilts into place and its photo drifts against the travel).
+ * Reduced motion: a swipeable Reels-style 9:16 carousel (no pinning).
  */
 export function ServicesShowcase({ categories, services, prices, bookingOpen }: Props) {
   const root = useRef<HTMLElement>(null);
@@ -26,31 +27,44 @@ export function ServicesShowcase({ categories, services, prices, bookingOpen }: 
   useEffect(() => {
     const section = root.current!;
     const mm = gsap.matchMedia();
-    mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
-      const track = section.querySelector<HTMLElement>("[data-track]")!;
-      const bar = section.querySelector<HTMLElement>("[data-progress]");
-      const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
-      section.dataset.pinned = "true";
-      const tween = gsap.to(track, {
-        x: () => -distance(),
-        ease: "none",
-        scrollTrigger: {
-          trigger: section,
-          start: "top top",
-          end: () => `+=${distance()}`,
-          pin: true,
-          scrub: 0.5,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onUpdate: (st) => bar && (bar.style.transform = `scaleX(${st.progress})`),
-        },
-      });
-      return () => {
-        tween.scrollTrigger?.kill();
-        tween.kill();
-        delete section.dataset.pinned;
-      };
-    });
+    mm.add(
+      {
+        desktop: "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
+        mobile: "(max-width: 1023.98px) and (prefers-reduced-motion: no-preference)",
+      },
+      (ctx) => {
+        const track = section.querySelector<HTMLElement>("[data-track]")!;
+        const bar = section.querySelector<HTMLElement>("[data-progress]");
+        const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
+        section.dataset.pinned = "true";
+        const tween = gsap.to(track, {
+          x: () => -distance(),
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            start: "top top",
+            end: () => `+=${distance()}`,
+            pin: true,
+            scrub: 0.5,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onUpdate: (st) => bar && (bar.style.transform = `scaleX(${st.progress})`),
+          },
+        });
+        if (ctx.conditions?.mobile) {
+          section.querySelectorAll<HTMLElement>("[data-panel]").forEach((panel) => {
+            const along = { containerAnimation: tween, trigger: panel, scrub: true } as const;
+            gsap.fromTo(panel, { rotate: 4, yPercent: 6 }, { rotate: 0, yPercent: 0, ease: "power1.out", scrollTrigger: { ...along, start: "left right", end: "center 55%" } });
+            gsap.fromTo(panel.querySelector("[data-drift]"), { xPercent: -7, scale: 1.18 }, { xPercent: 7, scale: 1.18, ease: "none", scrollTrigger: { ...along, start: "left right", end: "right left" } });
+          });
+        }
+        return () => {
+          tween.scrollTrigger?.kill();
+          tween.kill();
+          delete section.dataset.pinned;
+        };
+      },
+    );
     return () => mm.revert();
   }, []);
 
@@ -81,11 +95,13 @@ export function ServicesShowcase({ categories, services, prices, bookingOpen }: 
             const sig = services.filter((x) => x.categoryId === c.id && x.signature).slice(0, 3);
             const visual = (
               <>
-                {media?.video ? (
-                  <SmartVideo video={media.video} className={s.fill} label={media.photo.alt} />
-                ) : (
-                  media && <Image src={media.photo.src} alt={media.photo.alt} fill sizes="(min-width: 1024px) 34vw, 82vw" style={{ objectPosition: media.photo.focus }} />
-                )}
+                <span data-drift className={s.panelDrift}>
+                  {media?.video ? (
+                    <SmartVideo video={media.video} className={s.fill} label={media.photo.alt} />
+                  ) : (
+                    media && <Image src={media.photo.src} alt={media.photo.alt} fill sizes="(min-width: 1024px) 34vw, 82vw" style={{ objectPosition: media.photo.focus }} />
+                  )}
+                </span>
                 <span className={s.panelShade} aria-hidden="true" />
                 <span className={s.panelNumMobile} aria-hidden="true">
                   {String(i + 1).padStart(2, "0")}
@@ -93,7 +109,7 @@ export function ServicesShowcase({ categories, services, prices, bookingOpen }: 
               </>
             );
             return (
-              <article key={c.id} className={s.panel} aria-labelledby={`cat-${c.id}`}>
+              <article key={c.id} data-panel className={s.panel} aria-labelledby={`cat-${c.id}`}>
                 {bookingOpen ? (
                   <Link href={`/book?category=${c.id}`} className={s.panelMedia} data-reveal data-cursor="Book" aria-label={`Book ${c.label} services`} tabIndex={-1}>
                     {visual}

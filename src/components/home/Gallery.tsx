@@ -33,6 +33,13 @@ export function Gallery({ photos, instagram, beforeAfter }: Props) {
       );
       return () => tweens.forEach((t) => (t.scrollTrigger?.kill(), t.kill()));
     });
+    // phones (2-column masonry): each photo drifts inside its tile instead of the columns moving
+    mm.add("(max-width: 767.98px) and (prefers-reduced-motion: no-preference)", () => {
+      root.current!.querySelectorAll<HTMLElement>("[data-tile-drift]").forEach((el, i) => {
+        const d = i % 2 ? 7 : 5;
+        gsap.fromTo(el, { yPercent: -d, scale: 1.16 }, { yPercent: d, scale: 1.16, ease: "none", scrollTrigger: { trigger: el.closest("button"), start: "top bottom", end: "bottom top", scrub: 0.3 } });
+      });
+    });
     return () => mm.revert();
   }, []);
 
@@ -87,7 +94,9 @@ export function Gallery({ photos, instagram, beforeAfter }: Props) {
                   data-cursor="View"
                 >
                   <span data-reveal className={s.tileInner}>
-                    <Image src={p.src} alt={p.alt} sizes="(min-width: 768px) 30vw, 46vw" placeholder="blur" />
+                    <span data-tile-drift className={s.tileDrift}>
+                      <Image src={p.src} alt={p.alt} sizes="(min-width: 768px) 30vw, 46vw" placeholder="blur" />
+                    </span>
                   </span>
                 </motion.button>
               ))}
