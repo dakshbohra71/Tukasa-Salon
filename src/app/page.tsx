@@ -1,6 +1,5 @@
 import { BackdropMorph } from "@/components/fx/BackdropMorph";
 import { Cursor } from "@/components/fx/Cursor";
-import { Preloader } from "@/components/fx/Preloader";
 import { Gallery } from "@/components/home/Gallery";
 import { HeroCinematic } from "@/components/home/HeroCinematic";
 import { PriceMenu } from "@/components/home/PriceMenu";
@@ -54,7 +53,6 @@ export default async function HomePage() {
 
   return (
     <SmoothScroll>
-      <Preloader />
       <JsonLd salon={salon} showHours={schedule} showPrices={prices} />
       <BackdropMorph />
       <FrameChrome links={links} book={book} />

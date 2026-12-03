@@ -31,23 +31,79 @@ type Props = {
   rating: { value: number; count: number; href: string } | null;
 };
 
-/** Full-bleed cinematic hero: Ken Burns media, mouse parallax, masked word-by-word headline. */
+/*
+ * Runs during HTML parsing, before first paint, on every full page load: turns on the logo intro
+ * (not for reduced motion, and not when the URL targets a section, e.g. /#prices), and starts the
+ * page at the top so the intro is always seen. Failsafe: if the script below never takes over,
+ * the intro removes itself after 6 s so the page is never stuck behind it.
+ */
+const INTRO_BOOT = `try{var h=document.documentElement;if(!location.hash&&!matchMedia("(prefers-reduced-motion: reduce)").matches){h.dataset.intro="1";if("scrollRestoration" in history)history.scrollRestoration="manual";setTimeout(function(){if(!h.dataset.introReady)delete h.dataset.intro},6000)}}catch(e){}`;
+
+/**
+ * Full-bleed cinematic hero: Ken Burns media, mouse parallax, masked word-by-word headline.
+ * On load a full-screen Tukasa logo covers it; scrolling fades the logo away while the hero stays
+ * pinned underneath, then the page scrolls on as usual.
+ */
 export function HeroCinematic({ eyebrow, lines, lede, image, video, facts, book, phone, secondary, rating }: Props) {
   const root = useRef<HTMLElement>(null);
-  const { scrollTo } = useSmoothScroll();
+  const introRef = useRef<HTMLDivElement>(null);
+  const { scrollTo, lenis } = useSmoothScroll();
   let w = 0;
+
+  // past the logo screen: one screen down, where the hero un-pins
+  const skipIntro = (immediate = false) => {
+    const y = window.innerHeight;
+    if (window.scrollY >= y - 2) return;
+    if (lenis) lenis.scrollTo(y, { duration: 1.4, immediate });
+    else window.scrollTo({ top: y, behavior: immediate ? "auto" : "smooth" });
+  };
+
+  // keyboard users: the first Tab skips the logo screen so focus never lands on hidden links
+  useEffect(() => {
+    if (!document.documentElement.dataset.intro) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Tab" && window.scrollY < window.innerHeight - 2) skipIntro(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   useEffect(() => {
     const hero = root.current!;
+    const intro = introRef.current!;
+    const html = document.documentElement;
     // pause the slow zoom while the hero is out of view (no GPU work for an invisible layer)
     const vis = new IntersectionObserver(([e]) => (hero.dataset.offscreen = String(!e.isIntersecting)));
     vis.observe(hero);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return () => vis.disconnect();
     const media = hero.querySelector<HTMLElement>("[data-hero-media]")!;
     const content = hero.querySelector<HTMLElement>("[data-hero-content]")!;
+    const withIntro = Boolean(html.dataset.intro);
+    if (withIntro) {
+      html.dataset.introReady = "1";
+      window.scrollTo(0, 0);
+    }
     const ctx = gsap.context(() => {
+      // 1 · logo intro: the hero stays pinned while the logo screen fades away over one screen of scroll
+      if (withIntro) {
+        // the headline's load-in animation waits (CSS) until the logo is mostly gone
+        const reveal = (p: number) => {
+          if (p > 0.3 && !hero.dataset.revealed) hero.dataset.revealed = "true";
+        };
+        gsap
+          .timeline({
+            scrollTrigger: { trigger: hero, start: "top top", end: "+=100%", pin: true, scrub: 0.3, anticipatePin: 1, onUpdate: (st) => reveal(st.progress), onRefresh: (st) => reveal(st.progress) },
+          })
+          .to(intro.querySelector("[data-intro-mark]"), { scale: 1.14, yPercent: -10, ease: "none" }, 0)
+          // explicit start: the cue is still fading in (CSS) when this is created
+          .fromTo(intro.querySelector("[data-intro-cue]"), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.25, ease: "none" }, 0)
+          .fromTo(intro, { autoAlpha: 1 }, { autoAlpha: 0, ease: "none" }, 0)
+          .fromTo(media, { scale: 1.08 }, { scale: 1, ease: "none" }, 0);
+      }
+      // 2 · once the hero is free, it drifts and fades as it scrolls away
+      const from = () => (withIntro ? window.innerHeight : 0);
       gsap
-        .timeline({ scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.25 } })
+        .timeline({ scrollTrigger: { trigger: hero, start: from, end: () => from() + hero.offsetHeight, scrub: 0.25, invalidateOnRefresh: true } })
         .to(media, { yPercent: 14, ease: "none" }, 0)
         .to(content, { y: -90, opacity: 0, ease: "none" }, 0)
         .to(hero.querySelector("[data-hero-dusk]"), { opacity: 0.7, ease: "none" }, 0);
@@ -75,6 +131,19 @@ export function HeroCinematic({ eyebrow, lines, lede, image, video, facts, book,
   const fullTitle = lines.map((l) => l.join(" ")).join(" ");
 
   return (
+    <>
+    <div ref={introRef} className={s.logoIntro} aria-hidden="true" onClick={() => skipIntro()}>
+      <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT }} />
+      <div data-intro-mark className={s.logoIntroMark}>
+        <span className={s.logoIntroEmblem} />
+        <span className={s.logoIntroWord} />
+        <span className={s.logoIntroPlace}>Chembur · Mumbai</span>
+      </div>
+      <span data-intro-cue className={s.logoIntroCue}>
+        Scroll
+        <span className={s.scrollLine} />
+      </span>
+    </div>
     <section ref={root} id="top" data-chrome-zone="dark" data-bg="dark" className={s.hero} aria-labelledby="hero-title">
       <div data-hero-media className={s.heroMedia} data-cursor={video ? "Play" : undefined}>
         <div data-hero-parallax className={s.heroParallax}>
@@ -175,5 +244,6 @@ export function HeroCinematic({ eyebrow, lines, lede, image, video, facts, book,
         <span className={s.scrollLine} />
       </a>
     </section>
+    </>
   );
 }

@@ -176,9 +176,6 @@
     transform: translateY(140%);
   }
 }
-:global(html[data-preload]) .intro {
-  animation-play-state: paused;
-}
 .heroLede {
   max-width: 30rem;
   margin: 1.75rem 0 0;
@@ -1084,4 +1081,86 @@
 .reviewsCta {
   display: flex;
   margin-top: clamp(3rem, 6vw, 4rem);
+}
+
+/* ============================================================= LOGO INTRO */
+/* Every full page load: the Tukasa logo fills the screen; scrolling fades it away while the hero
+   stays pinned underneath (HeroCinematic). Shown only when the inline boot script sets
+   html[data-intro], so reduced-motion visitors and /#section links go straight to the page. */
+.logoIntro {
+  display: none;
+}
+:global(html[data-intro]) .logoIntro {
+  position: fixed;
+  inset: 0;
+  z-index: 80; /* above the header (71) and floating buttons; below the cursor (95) */
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(55% 45% at 50% 46%, rgb(181 138 72 / 0.16), transparent 72%),
+    var(--color-obsidian);
+}
+.logoIntroMark {
+  display: grid;
+  justify-items: center;
+  gap: clamp(1.3rem, 3vmin, 2rem);
+  will-change: transform;
+}
+.logoIntroEmblem {
+  width: clamp(8.5rem, 27vmin, 15rem);
+  aspect-ratio: 606 / 578;
+  background: linear-gradient(160deg, #ead5af 0%, var(--color-gold) 50%, #7d5d33 100%);
+  -webkit-mask: url(/images/brand/tukasa-emblem-mask.svg) center / contain no-repeat;
+  mask: url(/images/brand/tukasa-emblem-mask.svg) center / contain no-repeat;
+  animation: logo-in 1.5s var(--ease-editorial) both;
+}
+.logoIntroWord {
+  width: clamp(12rem, 38vmin, 22rem);
+  aspect-ratio: 1212 / 116;
+  background: var(--color-ivory);
+  -webkit-mask: url(/images/brand/tukasa-wordmark-mask.png) center / contain no-repeat;
+  mask: url(/images/brand/tukasa-wordmark-mask.png) center / contain no-repeat;
+  animation: logo-rise 1.2s var(--ease-editorial) 0.45s both;
+}
+.logoIntroPlace {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--color-champagne);
+  animation: logo-rise 1.2s var(--ease-editorial) 0.7s both;
+}
+.logoIntroCue {
+  position: absolute;
+  left: 50%;
+  bottom: calc(clamp(0.5rem, 1vw, 0.875rem) + 2.25rem);
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  font-size: 0.5625rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgb(241 234 223 / 0.62);
+  animation: logo-rise 1s ease 1.2s both;
+}
+@keyframes logo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.84) rotate(-10deg);
+  }
+}
+@keyframes logo-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+/* the headline's load-in waits until the logo has mostly faded */
+:global(html[data-intro]) .hero:not([data-revealed]) .intro {
+  animation-play-state: paused;
+}
+:global(html[data-intro]) .logoIntro {
+  cursor: pointer;
 }
