@@ -33,7 +33,7 @@ The site only shows information that is confirmed. Anything below that is missin
 ## 2. Contact & social (each button appears once filled)
 
 In `src/lib/salon/content.ts` → `contact`:
-- **Which number is on WhatsApp?** (enables WhatsApp buttons, the floating button and booking messages)
+- ~~Which number is on WhatsApp?~~ Received 2026-12-03: +91 81082 71379 (WhatsApp buttons are live; automatic booking messages still need the WhatsApp Business API below)
 - Email address
 - Instagram handle (enables “Follow @…” in Gallery + footer)
 

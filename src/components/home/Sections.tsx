@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Emblem, Wordmark } from "@/components/brand/Logo";
 import { BookButton } from "@/components/site/BookButton";
 import { howItWorks } from "@/content/home";
+import { whatsappReady } from "@/lib/notify";
 import { site, telHref, waHref } from "@/lib/salon/content";
 import type { BookAction } from "@/lib/salon/book-action";
 import type { Salon } from "@/lib/salon/types";
@@ -68,7 +69,7 @@ export function HowItWorks({ book }: { book: BookAction | null }) {
       <div className={s.inner}>
         <Head center eyebrow="How booking works" title={<span id="how-title">{book.kind === "call" ? "Three steps, one call" : "Three steps, one minute"}</span>} />
         <ol className={s.steps}>
-          {howItWorks(book.kind, Boolean(site.contact.whatsapp)).map((st, i) => (
+          {howItWorks(book.kind, whatsappReady()).map((st, i) => (
             <Reveal as="li" key={st.title} className={s.stepCard} delay={i}>
               <span className={s.stepNum}>{i + 1}</span>
               <h3>{st.title}</h3>

@@ -35,7 +35,7 @@ export const site = {
     /** From the salon's menu (services.pdf). */
     phone: "+91 91361 12072" as string | null,
     phones: ["+91 91361 12072", "+91 81082 71379"],
-    whatsapp: null as string | null, // digits with country code, e.g. "919800000000"
+    whatsapp: "918108271379" as string | null, // confirmed by the client 2026-12-03 (+91 81082 71379)
     email: null as string | null,
     instagram: null as string | null, // handle without @
   },
