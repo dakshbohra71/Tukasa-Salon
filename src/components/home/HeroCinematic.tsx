@@ -27,7 +27,6 @@ type Props = {
   book: BookAction | null;
   /** shown under the buttons while booking is by phone */
   phone: string | null;
-  secondary: { label: string; href: string };
   rating: { value: number; count: number; href: string } | null;
 };
 
@@ -44,7 +43,7 @@ const INTRO_BOOT = `try{var h=document.documentElement;if(!location.hash&&!match
  * On load a full-screen Tukasa logo covers it; scrolling fades the logo away while the hero stays
  * pinned underneath, then the page scrolls on as usual.
  */
-export function HeroCinematic({ eyebrow, lines, lede, image, video, facts, book, phone, secondary, rating }: Props) {
+export function HeroCinematic({ eyebrow, lines, lede, image, video, facts, book, phone, rating }: Props) {
   const root = useRef<HTMLElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
   const { scrollTo, lenis } = useSmoothScroll();
@@ -187,18 +186,6 @@ export function HeroCinematic({ eyebrow, lines, lede, image, video, facts, book,
         </p>
         <div data-primary-cta className={`${s.heroCtas} ${s.intro}`} style={{ "--d": w + 3 } as CSSProperties}>
           {book && <BookButton action={book} cta="hero" magnetic className={`btn-gold ${s.shimmer} ${s.heroBtn} ${s.callBtn}`} iconClassName={s.ring} />}
-          <a
-            href={secondary.href}
-            data-magnetic
-            className={`${book ? "btn-outline" : "btn-gold"} ${s.heroBtn}`}
-            onClick={(e) => {
-              if (!secondary.href.startsWith("#")) return;
-              e.preventDefault();
-              scrollTo(secondary.href);
-            }}
-          >
-            {secondary.label}
-          </a>
           {book?.kind === "call" && phone && (
             <BookButton action={book} cta="hero-note" icon={false} className={s.callNote}>
               Bookings by phone · <span>{phone}</span>

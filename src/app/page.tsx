@@ -66,7 +66,6 @@ export default async function HomePage() {
           facts={facts}
           book={book}
           phone={site.contact.phone}
-          secondary={prices ? { label: "View prices", href: "#prices" } : { label: "Explore services", href: "#services" }}
           rating={{ value: rating.value, count: rating.count, href: site.mapsUrl }}
         />
         <StatementReveal
