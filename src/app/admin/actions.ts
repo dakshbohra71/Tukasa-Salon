@@ -1,23 +1,21 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { checkPassword, endSession, isAdmin, startSession } from "@/lib/admin/auth";
-import { getStore } from "@/lib/booking/store";
-import { isValidDate, toMin } from "@/lib/booking/time";
-import type { BookingStatus } from "@/lib/booking/types";
-import { notifyBooking } from "@/lib/notify";
+import { getSettingsStore } from "@/lib/booking/store";
+import { toMin } from "@/lib/booking/time";
+import { isValidDate } from "@/lib/booking/time";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
 import type { Salon } from "@/lib/salon/types";
 
-async function guard() {
+async function guardSettings() {
   if (!(await isAdmin())) redirect("/admin");
-  const store = getStore();
-  if (!store) throw new Error("No database configured.");
+  const store = getSettingsStore();
+  if (!store) throw new Error("No non-booking settings store configured.");
   return store;
 }
 
@@ -34,46 +32,18 @@ export async function logout() {
   redirect("/admin");
 }
 
-const STATUSES: BookingStatus[] = ["confirmed", "completed", "no_show", "cancelled"];
-
-export async function setStatus(form: FormData) {
-  const store = await guard();
-  const ref = String(form.get("ref") ?? "");
-  const status = String(form.get("status") ?? "") as BookingStatus;
-  if (!ref || !STATUSES.includes(status)) return;
-  const before = await store.getByRef(ref);
-  const updated = await store.update(ref, { status });
-  if (updated && status === "cancelled" && before?.status === "confirmed") {
-    const logs = await notifyBooking(updated, "cancellation");
-    if (logs.length) await store.update(ref, { notifications: [...updated.notifications, ...logs] });
-  }
+export async function setStatus() {
+  if (!(await isAdmin())) redirect("/admin");
   revalidatePath("/admin");
 }
 
-export async function addBlock(form: FormData) {
-  const store = await guard();
-  const date = String(form.get("date") ?? "");
-  const from = String(form.get("from") ?? "");
-  const to = String(form.get("to") ?? "");
-  if (!isValidDate(date) || !/^\d\d:\d\d$/.test(from) || !/^\d\d:\d\d$/.test(to) || toMin(to) <= toMin(from)) {
-    redirect("/admin/blocks?error=1");
-  }
-  await store.addBlock({
-    id: randomUUID(),
-    date,
-    startMin: toMin(from),
-    endMin: toMin(to),
-    stylistId: String(form.get("stylistId") || "") || null,
-    reason: String(form.get("reason") ?? "").slice(0, 120) || undefined,
-    createdAt: new Date().toISOString(),
-  });
-  revalidatePath("/admin/blocks");
-  redirect("/admin/blocks?saved=1");
+export async function addBlock() {
+  if (!(await isAdmin())) redirect("/admin");
+  redirect("/admin/blocks");
 }
 
-export async function removeBlock(form: FormData) {
-  const store = await guard();
-  await store.removeBlock(String(form.get("id") ?? ""));
+export async function removeBlock() {
+  if (!(await isAdmin())) redirect("/admin");
   revalidatePath("/admin/blocks");
 }
 
@@ -123,7 +93,7 @@ const settingsSchema = z.object({
 });
 
 export async function saveSettings(json: string): Promise<{ ok: boolean; error?: string }> {
-  const store = await guard();
+  const store = await guardSettings();
   let data: unknown;
   try {
     data = JSON.parse(json);

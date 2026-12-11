@@ -14,7 +14,7 @@ import s from "./Booking.module.css";
 
 export type FlowMode =
   | { kind: "new" }
-  | { kind: "reschedule"; ref: string; token: string; serviceIds: string[]; addOnIds: string[]; stylist: string; current: string };
+  | { kind: "reschedule"; ref: string; serviceIds: string[]; addOnIds: string[]; stylist: string; current: string };
 
 type Props = {
   categories: Category[];
@@ -149,8 +149,18 @@ export function BookingFlow({ categories, services, addOns, stylists, days, pres
   const findNext = useCallback(async () => {
     setFinding(true);
     setNoneFound(false);
+    setError(null);
     try {
       const r = await fetch(`/api/availability?${qs({ next: "1" })}`, { cache: "no-store" });
+      if (!r.ok) {
+        const errBody = (await r.json().catch(() => null)) as { error?: string } | null;
+        setError({
+          message:
+            errBody?.error ?? "The booking system is temporarily unavailable. Please try again in a moment.",
+        });
+        setFinding(false);
+        return;
+      }
       const d = (await r.json()) as { next: { date: string; startMin: number } | null };
       if (d.next) {
         revealSlot.current = true;
@@ -159,7 +169,7 @@ export function BookingFlow({ categories, services, addOns, stylists, days, pres
         track("select_slot", { date: d.next.date, via: "next_available" });
       } else setNoneFound(true);
     } catch {
-      setNoneFound(true);
+      setError({ message: "We couldn't reach the booking system. Please try again." });
     }
     setFinding(false);
   }, [qs]);
@@ -212,7 +222,7 @@ export function BookingFlow({ categories, services, addOns, stylists, days, pres
         ? await fetch(`/api/bookings/${encodeURIComponent(mode.ref)}/reschedule`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ token: mode.token, date, startMin }),
+            body: JSON.stringify({ date, startMin }),
           })
         : await fetch("/api/bookings", {
             method: "POST",
@@ -231,13 +241,13 @@ export function BookingFlow({ categories, services, addOns, stylists, days, pres
               idempotencyKey: key.current,
             }),
           });
-      const d = (await res.json()) as { ref?: string; token?: string; error?: string; code?: string; nearest?: number[] };
+      const d = (await res.json()) as { ref?: string; error?: string; code?: string; nearest?: number[] };
       if (res.ok && resched) {
-        router.push(`/book/confirmation/${mode.ref}?t=${encodeURIComponent(mode.token)}&updated=1`);
+        router.push(`/book/confirmation/${mode.ref}?updated=1`);
         return;
       }
-      if (res.ok && d.ref && d.token) {
-        router.push(`/book/confirmation/${d.ref}?t=${encodeURIComponent(d.token)}&new=1`);
+      if (res.ok && d.ref) {
+        router.push(`/book/confirmation/${d.ref}?new=1`);
         return;
       }
       if (d.code === "slot_taken") {
@@ -558,7 +568,17 @@ export function BookingFlow({ categories, services, addOns, stylists, days, pres
             {date && (
               <div style={{ marginTop: "1rem" }} aria-live="polite">
                 {slotsError ? (
-                  <p className={s.muted}>We couldn&apos;t load times for this day. Please try again.</p>
+                  <div>
+                    <p className={s.muted}>We couldn&apos;t load times for this day. The booking system may be waking up.</p>
+                    <button
+                      type="button"
+                      className={s.nextBtn}
+                      style={{ marginTop: "0.75rem" }}
+                      onClick={() => setReload((n) => n + 1)}
+                    >
+                      Try again
+                    </button>
+                  </div>
                 ) : !slots ? (
                   <div className={s.slots} aria-label="Loading times">
                     {Array.from({ length: 10 }, (_, i) => (

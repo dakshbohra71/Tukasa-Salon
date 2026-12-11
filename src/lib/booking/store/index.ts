@@ -1,7 +1,5 @@
 import type { Salon } from "@/lib/salon/types";
 import type { Block, Booking, InsertResult } from "../types";
-import { FileStore } from "./file";
-import { SupabaseStore, supabaseConfigured } from "./supabase";
 import type { SlotCheck } from "./util";
 
 export { overlaps, type SlotCheck } from "./util";
@@ -24,16 +22,27 @@ export interface Store {
   saveSettings(s: Salon): Promise<void>;
 }
 
-let cached: Store | null = null;
+let cachedSettingsStore: Store | null = null;
 
 /**
- * Supabase when configured (required on Vercel), otherwise a local JSON file for development.
- * Returns null on Vercel without Supabase — the site then keeps online booking closed.
+ * Legacy booking store accessor is intentionally disabled for bookings:
+ * CRM MongoDB Atlas (`CRM_API_URL`) is the single source of truth for bookings,
+ * availability, services, and customers. Never fall back to Supabase or JSON booking writes.
  */
 export function getStore(): Store | null {
-  if (cached) return cached;
-  if (supabaseConfigured()) cached = new SupabaseStore();
-  else if (!process.env.VERCEL) cached = new FileStore();
-  return cached;
+  return null;
+}
+
+/**
+ * Optional Supabase store strictly for non-booking website settings/closures metadata.
+ */
+export function getSettingsStore(): Pick<Store, "getSettings" | "saveSettings"> | null {
+  if (cachedSettingsStore) return cachedSettingsStore;
+  if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { SupabaseStore } = require("./supabase") as typeof import("./supabase");
+    cachedSettingsStore = new SupabaseStore();
+  }
+  return cachedSettingsStore;
 }
 

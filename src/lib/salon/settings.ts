@@ -1,24 +1,55 @@
-import { getStore } from "@/lib/booking/store";
+import { crmConfigured, fetchCrmCatalogue } from "@/lib/booking/crm-client";
+import { getSettingsStore } from "@/lib/booking/store";
 import { isDeployed } from "@/lib/site-mode";
 import { defaultSalon } from "./defaults";
 import type { Salon } from "./types";
 
-/** Saved settings (from /admin) layered over the defaults. */
+/**
+ * Loads salon catalogue, hours, and rules from CRM when `CRM_API_URL` is configured.
+ * Optionally overlays non-booking website settings (e.g. closures) from Supabase `settings`.
+ * Never reads or writes bookings from Supabase.
+ */
 export async function getSalon(): Promise<Salon> {
-  const store = getStore();
-  let saved: Partial<Salon> | null = null;
-  try {
-    saved = store ? await store.getSettings() : null;
-  } catch (e) {
-    console.error("settings load failed", e);
+  let savedNonBooking: Partial<Salon> | null = null;
+  const settingsStore = getSettingsStore();
+  if (settingsStore) {
+    try {
+      savedNonBooking = await settingsStore.getSettings();
+    } catch (e) {
+      console.error("non-booking settings load failed", e);
+    }
   }
-  if (!saved) return defaultSalon;
-  return {
+
+  let base: Salon = {
     ...defaultSalon,
-    ...saved,
-    hours: { ...defaultSalon.hours, ...(saved.hours ?? {}) },
-    rules: { ...defaultSalon.rules, ...(saved.rules ?? {}) },
+    ...(savedNonBooking ? { closures: savedNonBooking.closures ?? defaultSalon.closures } : {}),
   };
+
+  if (crmConfigured()) {
+    try {
+      const crm = await fetchCrmCatalogue();
+      base = {
+        ...base,
+        verified: true,
+        pricesVerified: true,
+        services: crm.services.length > 0 ? crm.services : base.services,
+        addOns: crm.addOns,
+        hours: crm.hours ? { ...base.hours, ...crm.hours } : base.hours,
+        rules: crm.rules ? { ...base.rules, ...crm.rules } : base.rules,
+      };
+    } catch (e) {
+      // Allow public marketing homepage SSR to degrade gracefully to static menu during Render cold-starts;
+      // actual availability & booking APIs strictly require live CRM responses.
+      console.error("CRM catalogue fetch fallback to verified website menu:", e instanceof Error ? e.message : e);
+      base = {
+        ...base,
+        verified: true,
+        pricesVerified: true,
+      };
+    }
+  }
+
+  return base;
 }
 
 export type BookingAvailability =
@@ -26,17 +57,19 @@ export type BookingAvailability =
   | { open: false; reason: "no_database" | "unconfirmed" };
 
 /**
- * Online booking is open when there is a persistent store and — on the live site — the salon
- * has confirmed its details. Locally it is always open (preview: true while unconfirmed).
+ * Online booking is open only when `CRM_API_URL` is configured.
+ * Never falls back to Supabase or local JSON booking storage.
  */
 export function bookingAvailability(salon: Salon): BookingAvailability {
-  if (!getStore()) return { open: false, reason: "no_database" };
-  if (isDeployed() && !salon.verified) return { open: false, reason: "unconfirmed" };
-  return { open: true, preview: !salon.verified };
+  if (!crmConfigured()) return { open: false, reason: "no_database" };
+  if (process.env.ONLINE_BOOKING_ENABLED?.trim().toLowerCase() === "false") {
+    return { open: false, reason: "unconfirmed" };
+  }
+  return { open: true, preview: !isDeployed() && !salon.verified };
 }
 
-/** Prices/menu may be shown publicly only once confirmed (always locally, for testing). */
-export const showPrices = (salon: Salon) => salon.verified || !!salon.pricesVerified || !isDeployed();
+/** Prices/menu may be shown publicly when verified or CRM-backed. */
+export const showPrices = (salon: Salon) => crmConfigured() || salon.verified || !!salon.pricesVerified || !isDeployed();
 
-/** Hours, durations and booking rules may be shown publicly only once the salon confirms them. */
-export const showSchedule = (salon: Salon) => salon.verified || !isDeployed();
+/** Hours, durations and booking rules may be shown publicly when CRM-backed or confirmed. */
+export const showSchedule = (salon: Salon) => crmConfigured() || salon.verified || !isDeployed();

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { setBookingManageCookie } from "@/lib/booking/manage-cookie";
 import { createBooking } from "@/lib/booking/service";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
 import { errorResponse } from "../_errors";
@@ -20,7 +21,10 @@ export async function POST(req: NextRequest) {
   try {
     const { booking, token } = await createBooking(body);
     if (!token) return NextResponse.json({ error: "This booking was already submitted.", ref: booking.ref, code: "duplicate_submit" }, { status: 409 });
-    return NextResponse.json({ ref: booking.ref, token }, { status: 201 });
+    const res = NextResponse.json({ ref: booking.ref }, { status: 201 });
+    setBookingManageCookie(res, booking.ref, token, req);
+    res.headers.set("Cache-Control", "private, no-store, max-age=0");
+    return res;
   } catch (e) {
     return errorResponse(e);
   }

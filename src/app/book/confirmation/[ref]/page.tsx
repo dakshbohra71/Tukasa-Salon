@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { BookingShell } from "@/components/booking/BookingShell";
 import { CancelBooking } from "@/components/booking/CancelBooking";
@@ -7,6 +8,7 @@ import { ConfirmMark } from "@/components/booking/ConfirmMark";
 import s from "@/components/booking/Confirmation.module.css";
 import { TrackOnMount } from "@/components/booking/TrackOnMount";
 import { googleCalendarUrl } from "@/lib/booking/calendar";
+import { getBookingManageToken } from "@/lib/booking/manage-cookie";
 import { canChange, getBookingWithToken } from "@/lib/booking/service";
 import { formatDate, formatDuration, formatPrice, formatTime } from "@/lib/booking/time";
 import { site } from "@/lib/salon/content";
@@ -20,9 +22,38 @@ type Props = { params: Promise<{ ref: string }>; searchParams: Promise<{ t?: str
 export default async function ConfirmationPage({ params, searchParams }: Props) {
   const { ref } = await params;
   const { t, new: isNew, updated } = await searchParams;
-  const [booking, salon] = await Promise.all([getBookingWithToken(ref, t), getSalon()]);
+  if (t) {
+    redirect(`/api/bookings/${encodeURIComponent(ref)}/session?t=${encodeURIComponent(t)}`);
+  }
+  const token = await getBookingManageToken(ref);
+  const salonPromise = getSalon();
+  let booking = null;
+  let temporarilyUnavailable = false;
+  try {
+    booking = await getBookingWithToken(ref, token);
+  } catch {
+    temporarilyUnavailable = true;
+  }
+  const salon = await salonPromise;
 
-  if (!booking || !t) {
+  if (temporarilyUnavailable) {
+    return (
+      <BookingShell>
+        <div className={s.wrap}>
+          <p className={`eyebrow ${s.eyebrow}`}>Appointment</p>
+          <h1 className={s.h1}>Booking system is waking up</h1>
+          <p className={s.lead}>We couldn&apos;t reach the salon booking server just yet. Please refresh this page in a few seconds.</p>
+          <div className={s.actions}>
+            <Link href={`/book/confirmation/${encodeURIComponent(ref)}`} className="btn-gold">
+              Try again
+            </Link>
+          </div>
+        </div>
+      </BookingShell>
+    );
+  }
+
+  if (!booking || !token) {
     return (
       <BookingShell>
         <div className={s.wrap}>
@@ -45,7 +76,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
   const wa = [...booking.notifications].reverse().find((n) => n.channel === "whatsapp" && n.to === "customer");
   const mail = [...booking.notifications].reverse().find((n) => n.channel === "email" && n.to === "customer");
   const sentTo = [wa?.status === "sent" && "WhatsApp", mail?.status === "sent" && "email"].filter(Boolean).join(" and ");
-  const icsHref = `/api/bookings/${booking.ref}/ics?t=${encodeURIComponent(t)}`;
+  const icsHref = `/api/bookings/${booking.ref}/ics`;
 
   return (
     <BookingShell>
@@ -128,10 +159,10 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
 
         {!cancelled && changeable && (
           <div className={s.actions}>
-            <Link href={`/book?reschedule=${booking.ref}&t=${encodeURIComponent(t)}`} className="btn-gold">
+            <Link href={`/book?reschedule=${encodeURIComponent(booking.ref)}`} className="btn-gold">
               Reschedule
             </Link>
-            <CancelBooking refCode={booking.ref} token={t} />
+            <CancelBooking refCode={booking.ref} />
           </div>
         )}
         {cancelled && (

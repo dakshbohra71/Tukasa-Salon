@@ -6,7 +6,7 @@ import { useState } from "react";
 import s from "./Confirmation.module.css";
 
 /** Two-step cancel (no browser confirm dialogs): ask, then confirm. */
-export function CancelBooking({ refCode, token }: { refCode: string; token: string }) {
+export function CancelBooking({ refCode }: { refCode: string }) {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -19,7 +19,7 @@ export function CancelBooking({ refCode, token }: { refCode: string; token: stri
       const res = await fetch(`/api/bookings/${encodeURIComponent(refCode)}/cancel`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({}),
       });
       if (res.ok) {
         router.refresh();
