@@ -7,11 +7,21 @@ import mirrorWallArch from "../../public/images/interior/mirror-wall-arch.jpg";
 import mirrorWall from "../../public/images/interior/mirror-wall.jpg";
 import sconceDetail from "../../public/images/interior/sconce-detail.jpg";
 import stylingFloorRight from "../../public/images/interior/styling-floor-right.jpg";
+import beautyPhoto from "../../public/images/services/beauty.jpg";
+import hairPhoto from "../../public/images/services/hair.jpg";
+import makeupPhoto from "../../public/images/services/makeup.jpg";
+import nailsPhoto from "../../public/images/services/nails.jpg";
 
 /*
  * Homepage presentation copy and media. Facts (address, contact, rating…) live in
  * lib/salon/content.ts; services/prices/hours in the salon settings (lib/salon/*).
  * Photographs in /interior are the salon's own; hero-banner.jpg was supplied by the client.
+ * /services holds stock photos under the free Unsplash License (no attribution required):
+ *   hair.jpg — Zoe Applbaum, https://unsplash.com/photos/j0143fogXSg
+ *   beauty.jpg — Anna Keibalo, https://unsplash.com/photos/qybZ2w0CzMw (wall recoloured to the shared greige)
+ *   makeup.jpg — Rodrigo Rodrigues | WOLF ART, https://unsplash.com/photos/S08VfhoKhQI
+ *   nails.jpg — Jodene Isakowitz, https://unsplash.com/photos/hvqHtZqNMeI
+ *   All four are colour-matched so their backgrounds share one warm greige (about rgb 218 215 203).
  *
  * VIDEO: drop real Tukasa footage into /public/videos/ and fill the `video` fields:
  *   { mp4: "/videos/hero.mp4", webm: "/videos/hero.webm", poster: "/videos/hero-poster.jpg" }
@@ -34,31 +44,30 @@ export const hero = {
   video: null as Video | null,
 };
 
-/** Media for the services showcase (portrait). Real salon interiors until category footage exists. */
+/** Media for the services showcase (portrait): soft, pale stock photos in one palette (see /services above). */
 export const categoryMedia: Record<string, { photo: Photo; video: Video | null }> = {
-  hair: { photo: { src: stylingFloorRight, alt: "Styling chairs on the Tukasa Salon hair floor", focus: "50% 60%" }, video: null },
-  beauty: { photo: { src: chandelierGallery, alt: "Crystal chandelier and the lit Tukasa emblem", focus: "58% 30%" }, video: null },
-  makeup: { photo: { src: sconceDetail, alt: "Backlit makeup mirror and brass sconce at Tukasa Salon", focus: "50% 40%" }, video: null },
-  nails: { photo: { src: chairsDetail, alt: "Teal leather chairs and marble floor at Tukasa Salon", focus: "60% 50%" }, video: null },
+  hair: { photo: { src: hairPhoto, alt: "Stylist curling a client's long blonde hair in the salon", focus: "45% 40%" }, video: null },
+  beauty: { photo: { src: beautyPhoto, alt: "Client relaxing during a facial massage", focus: "40% 40%" }, video: null },
+  makeup: { photo: { src: makeupPhoto, alt: "Bride in a lace robe having her makeup done", focus: "72% 35%" }, video: null },
+  nails: { photo: { src: nailsPhoto, alt: "Soft pink almond manicure against a white linen napkin", focus: "50% 40%" }, video: null },
 };
 
 /**
- * Statement between hero and services. Built from real counts (menu size, number of categories),
- * so it stays true when the menu changes in /admin.
+ * Statement between hero and services. Built from real counts (menu size, categories), so it
+ * stays true when the menu changes in /admin. The category names roll past before the count lands.
  */
 const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-export function statement(serviceCount: number, categoryCount: number) {
-  const treatments = serviceCount >= 50 ? `${Math.floor(serviceCount / 50) * 50}+` : String(serviceCount);
-  const specialities = NUMBER_WORDS[categoryCount] ?? String(categoryCount);
-  const pill = (src: StaticImageData, focus: string) => ({ photo: { src, alt: "", focus } });
+export function statement(serviceCount: number, categories: string[]) {
+  const rounded = serviceCount >= 50;
+  const count = rounded ? Math.floor(serviceCount / 50) * 50 : serviceCount;
+  const suffix = rounded ? "+" : "";
+  const specialities = NUMBER_WORDS[categories.length] ?? String(categories.length);
   return {
-    label: `${treatments} treatments, ${specialities} specialities, one address in Chembur.`,
-    lines: [
-      [`${treatments} treatments,`, pill(chandelierGallery, "55% 35%")],
-      [pill(stylingFloorRight, "50% 55%"), `${specialities} specialities,`],
-      ["one address", pill(sconceDetail, "50% 40%")],
-      ["in Chembur."],
-    ],
+    label: `${count}${suffix} services, ${specialities} specialities, one address in Chembur.`,
+    count,
+    suffix,
+    specialities,
+    categories: categories.map((c) => c.toLowerCase()),
   };
 }
 

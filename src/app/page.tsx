@@ -1,6 +1,5 @@
 import { BackdropMorph } from "@/components/fx/BackdropMorph";
 import { Cursor } from "@/components/fx/Cursor";
-import { Gallery } from "@/components/home/Gallery";
 import { HeroCinematic } from "@/components/home/HeroCinematic";
 import { PriceMenu } from "@/components/home/PriceMenu";
 import { ReviewsShowcase } from "@/components/home/ReviewsShowcase";
@@ -13,7 +12,7 @@ import { FrameChrome, type NavLink } from "@/components/site/FrameChrome";
 import { JsonLd } from "@/components/site/JsonLd";
 import { CallDialog } from "@/components/site/CallDialog";
 import { MobileActionBar } from "@/components/site/MobileActionBar";
-import { beforeAfter, gallery, hero, statement } from "@/content/home";
+import { hero, statement } from "@/content/home";
 import { getRating } from "@/lib/google";
 import type { BookAction } from "@/lib/salon/book-action";
 import { site, telHref, waHref } from "@/lib/salon/content";
@@ -33,7 +32,6 @@ export default async function HomePage() {
   const links: NavLink[] = [
     { label: "Services", href: "#services" },
     ...(prices ? [{ label: "Prices", href: "#prices" }] : []),
-    { label: "Gallery", href: "#gallery" },
     ...(salon.stylists.length ? [{ label: "Team", href: "#team" }] : []),
     { label: "About", href: "#about" },
     { label: "Contact", href: "#visit" },
@@ -69,14 +67,13 @@ export default async function HomePage() {
           rating={{ value: rating.value, count: rating.count, href: site.mapsUrl }}
         />
         <StatementReveal
-          {...statement(salon.services.length, salon.categories.length)}
+          {...statement(salon.services.length, salon.categories.map((c) => c.label))}
           link={prices ? { label: "See the full menu", href: "#prices" } : { label: "Explore services", href: "#services" }}
         />
         <ServicesShowcase categories={salon.categories} services={salon.services} prices={prices} bookingOpen={bookingOpen} book={book} />
         <OffersStrip />
         {prices && <PriceMenu categories={salon.categories} services={salon.services} bookingOpen={bookingOpen} book={book} showDuration={schedule} />}
         <StoryPinned meaning={site.story.meaning} body={site.story.body} forEveryone={site.story.forEveryone} />
-        <Gallery photos={gallery} instagram={site.contact.instagram} beforeAfter={beforeAfter} />
         <TeamSection salon={salon} />
         <ReviewsShowcase value={rating.value} count={rating.count} reviews={rating.reviews} mapsUrl={site.mapsUrl} asOf={rating.live ? null : site.rating.asOf} book={book} />
         <HowItWorks book={book} />

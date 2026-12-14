@@ -2,98 +2,157 @@
 
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Image from "next/image";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
-import type { Photo } from "@/content/home";
 import { useSmoothScroll } from "@/lib/smooth-scroll";
 import s from "./StatementReveal.module.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
-/** One line of the statement: text runs with an optional photo "pill" between them. */
-export type StatementLine = (string | { photo: Photo })[];
-
 type Props = {
-  lines: StatementLine[];
   /** Plain-text version for screen readers. */
   label: string;
+  /** e.g. 200 */
+  count: number;
+  /** "+" when the count is rounded down */
+  suffix: string;
+  /** the number of categories as a word, e.g. "four" */
+  specialities: string;
+  /** category names that roll past before the number lands, e.g. ["hair", "beauty", …] */
+  categories: string[];
   link: { label: string; href: string };
 };
 
+const STAR = "M5 0 6.2 3.8 10 5 6.2 6.2 5 10 3.8 6.2 0 5 3.8 3.8Z";
+
+/** One word behind a mask, so it can rise into view. */
+function Word({ children }: { children: ReactNode }) {
+  return (
+    <span className={s.mask}>
+      <span data-word className={s.word}>
+        {children}
+      </span>
+    </span>
+  );
+}
+
 /**
- * Scroll-scrubbed statement between the hero and the services. Lines drift in from alternating
- * sides and lock into a centred block, photo pills open between the words, then a gold rule draws
- * under the last phrase. No pinning. Reduced motion: shown in its final state.
+ * Scroll-scrubbed statement between the hero and the services. Words rise into place line by line,
+ * the service count ticks up, the number of specialities rolls like a slot machine through the
+ * category names before it lands, then a gold rule draws under "in Chembur." and a small star
+ * twinkles beside it. No pinning. Reduced motion: shown in its final state.
  */
-export function StatementReveal({ lines, label, link }: Props) {
+export function StatementReveal({ label, count, suffix, specialities, categories, link }: Props) {
   const root = useRef<HTMLElement>(null);
   const { scrollTo } = useSmoothScroll();
+  // the slot shows the final word first (the no-JS / reduced-motion state), then rolls through the
+  // categories and lands on a second copy of it
+  const slotWords = [specialities, ...categories, specialities];
 
   useEffect(() => {
     const section = root.current!;
-    const mm = gsap.matchMedia();
-    mm.add(
-      {
-        desktop: "(min-width: 768px) and (prefers-reduced-motion: no-preference)",
-        mobile: "(max-width: 767px) and (prefers-reduced-motion: no-preference)",
-      },
-      (ctx) => {
-        const drift = ctx.conditions?.desktop ? 16 : 22; // vw
-        const rows = gsap.utils.toArray<HTMLElement>("[data-row]", section);
-        const pills = gsap.utils.toArray<HTMLElement>("[data-pill]", section);
-        const tl = gsap.timeline({
-          defaults: { ease: "none" },
-          scrollTrigger: { trigger: section, start: "top 88%", end: "center 42%", scrub: 0.4 },
-        });
-        rows.forEach((row, i) => {
-          tl.fromTo(row, { xPercent: 0, x: () => `${(i % 2 ? -1 : 1) * drift}vw`, opacity: 0.12 }, { x: 0, opacity: 1, duration: 1 }, i * 0.12);
-        });
-        pills.forEach((pill, i) => {
-          tl.fromTo(pill, { clipPath: "inset(0% 50% 0% 50% round 999px)" }, { clipPath: "inset(0% 0% 0% 0% round 999px)", duration: 0.6, ease: "power1.out" }, 0.35 + i * 0.12);
-          tl.fromTo(pill.querySelector("img"), { scale: 1.6 }, { scale: 1, duration: 0.8 }, 0.35 + i * 0.12);
-        });
-        tl.fromTo(section.querySelector("[data-rule]"), { scaleX: 0 }, { scaleX: 1, duration: 0.35, ease: "power2.out" }, 1.05);
-        tl.fromTo(section.querySelector("[data-foot]"), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.3 }, 1.1);
-      },
-    );
-    return () => mm.revert();
-  }, []);
+    const slot = section.querySelector<HTMLElement>("[data-slot]")!;
+    const track = slot.firstElementChild as HTMLElement;
+    const items = Array.from(track.children) as HTMLElement[];
+    const widths = items.map((el) => el.offsetWidth);
+    slot.style.width = `${widths[0]}px`;
 
-  let pillIndex = 0;
+    const counter = section.querySelector<HTMLElement>("[data-count]")!;
+    const finalText = `${count}${suffix}`;
+    counter.style.width = `${counter.offsetWidth}px`; // the row does not shift while the digits change
+
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const tl = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: { trigger: section, start: "top 85%", end: "center 40%", scrub: 0.5 },
+      });
+
+      gsap.utils.toArray<HTMLElement>("[data-row]", section).forEach((row, i) => {
+        tl.fromTo(
+          row.querySelectorAll("[data-word]"),
+          { yPercent: 115, rotate: 7 },
+          { yPercent: 0, rotate: 0, duration: 0.4, stagger: 0.07, ease: "power2.out" },
+          i * 0.16,
+        );
+      });
+
+      const n = { v: 0 };
+      tl.fromTo(
+        n,
+        { v: 0 },
+        { v: count, duration: 0.85, ease: "power1.out", onUpdate: () => void (counter.textContent = `${Math.round(n.v)}${suffix}`) },
+        0.05,
+      );
+
+      // slot: step from the first category to the final word, resizing to each word as it goes
+      const steps = items.length - 1;
+      tl.set(track, { yPercent: (-100 / items.length) * 1 }, 0);
+      tl.set(slot, { width: widths[1] }, 0);
+      for (let k = 2; k <= steps; k++) {
+        const at = 0.3 + (k - 2) * 0.17;
+        tl.to(track, { yPercent: (-100 / items.length) * k, duration: 0.15, ease: "power3.inOut" }, at);
+        tl.to(slot, { width: widths[k], duration: 0.15, ease: "power3.inOut" }, at);
+      }
+
+      tl.fromTo(section.querySelector("[data-rule]"), { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: "power2.out" }, 1.0);
+      tl.fromTo(section.querySelector("[data-star]"), { scale: 0, rotate: -120 }, { scale: 1, rotate: 0, duration: 0.25, ease: "back.out(2.5)" }, 1.1);
+      tl.fromTo(section.querySelector("[data-foot]"), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.3 }, 1.15);
+
+      return () => {
+        counter.textContent = finalText;
+        slot.style.width = `${widths[0]}px`;
+      };
+    });
+    return () => mm.revert();
+  }, [count, suffix]);
 
   return (
     <section ref={root} data-bg="dark" data-chrome-zone="dark" className={s.section} aria-label="Tukasa Salon at a glance">
       <p className={s.statement} aria-label={label}>
-        {lines.map((line, li) => (
-          <span key={li} data-row className={s.row} aria-hidden="true">
-            {line.map((part, pi) => {
-              if (typeof part !== "string") {
-                const n = pillIndex++;
-                return (
-                  <span key={pi} data-pill className={s.pill} style={{ ["--tilt" as string]: n % 2 ? "3deg" : "-3deg" }}>
-                    <Image src={part.photo.src} alt="" fill sizes="(min-width: 768px) 18vw, 30vw" quality={80} style={{ objectPosition: part.photo.focus }} />
+        <span data-row className={s.row} aria-hidden="true">
+          <Word>
+            <span data-count className={s.count}>
+              {count}
+              {suffix}
+            </span>
+          </Word>{" "}
+          <Word>services,</Word>
+        </span>
+        <span data-row className={s.row} aria-hidden="true">
+          <Word>
+            <span data-slot className={s.slot}>
+              <span className={s.slotTrack}>
+                {slotWords.map((w, i) => (
+                  <span key={i} className={`${s.slotItem} ${i > 0 && i < slotWords.length - 1 ? s.slotRoll : ""}`}>
+                    {w}
                   </span>
-                );
-              }
-              const last = li === lines.length - 1 && pi === line.length - 1;
-              return last ? (
-                <em key={pi} className={s.accent}>
-                  {part}
-                  <span data-rule className={s.rule} />
-                </em>
-              ) : (
-                <span key={pi}>{part}</span>
-              );
-            })}
-          </span>
-        ))}
+                ))}
+              </span>
+            </span>
+          </Word>{" "}
+          <Word>specialities,</Word>
+        </span>
+        <span data-row className={s.row} aria-hidden="true">
+          <Word>one</Word> <Word>address</Word>
+        </span>
+        <span data-row className={s.row} aria-hidden="true">
+          <em className={s.accent}>
+            <Word>in</Word> <Word>Chembur.</Word>
+            <span data-rule className={s.rule} />
+            <span data-star className={s.star}>
+              <svg viewBox="0 0 10 10">
+                <path d={STAR} fill="currentColor" />
+              </svg>
+            </span>
+          </em>
+        </span>
       </p>
 
       <div data-foot className={s.foot}>
         <span className={s.mark} aria-hidden="true">
           <svg viewBox="0 0 10 10" width="10" height="10">
-            <path d="M5 0 6.2 3.8 10 5 6.2 6.2 5 10 3.8 6.2 0 5 3.8 3.8Z" fill="currentColor" />
+            <path d={STAR} fill="currentColor" />
           </svg>
           Tukasa Salon
         </span>
