@@ -16,10 +16,10 @@ import nailsPhoto from "../../public/images/services/nails.jpg";
  * Homepage presentation copy and media. Facts (address, contact, rating…) live in
  * lib/salon/content.ts; services/prices/hours in the salon settings (lib/salon/*).
  * Photographs in /interior are the salon's own; hero-banner.jpg was supplied by the client.
- * /services holds stock photos under the free Unsplash License (no attribution required):
- *   hair.jpg — Zoe Applbaum, https://unsplash.com/photos/j0143fogXSg
+ * /services holds free stock photos (Unsplash License / Pexels License: free commercial use, no attribution required):
+ *   hair.jpg — Pexels, https://www.pexels.com/photo/portrait-of-blonde-woman-with-curly-hair-22055572/
  *   beauty.jpg — Anna Keibalo, https://unsplash.com/photos/qybZ2w0CzMw (wall recoloured to the shared greige)
- *   makeup.jpg — Rodrigo Rodrigues | WOLF ART, https://unsplash.com/photos/S08VfhoKhQI
+ *   makeup.jpg — Pexels, https://www.pexels.com/photo/elegant-indian-bride-with-traditional-jewelry-30825617/
  *   nails.jpg — Jodene Isakowitz, https://unsplash.com/photos/hvqHtZqNMeI
  *   All four are colour-matched so their backgrounds share one warm greige (about rgb 218 215 203).
  *
@@ -46,9 +46,9 @@ export const hero = {
 
 /** Media for the services showcase (portrait): soft, pale stock photos in one palette (see /services above). */
 export const categoryMedia: Record<string, { photo: Photo; video: Video | null }> = {
-  hair: { photo: { src: hairPhoto, alt: "Stylist curling a client's long blonde hair in the salon", focus: "45% 40%" }, video: null },
+  hair: { photo: { src: hairPhoto, alt: "Woman with long, glossy caramel waves", focus: "50% 35%" }, video: null },
   beauty: { photo: { src: beautyPhoto, alt: "Client relaxing during a facial massage", focus: "40% 40%" }, video: null },
-  makeup: { photo: { src: makeupPhoto, alt: "Bride in a lace robe having her makeup done", focus: "72% 35%" }, video: null },
+  makeup: { photo: { src: makeupPhoto, alt: "Indian bride with soft pink bridal makeup", focus: "55% 35%" }, video: null },
   nails: { photo: { src: nailsPhoto, alt: "Soft pink almond manicure against a white linen napkin", focus: "50% 40%" }, video: null },
 };
 
