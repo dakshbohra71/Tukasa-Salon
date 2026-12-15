@@ -8,6 +8,8 @@ import { whatsappReady } from "@/lib/notify";
 import { site, telHref, waHref } from "@/lib/salon/content";
 import type { BookAction } from "@/lib/salon/book-action";
 import type { Salon } from "@/lib/salon/types";
+import mapStill from "../../../public/images/visit/map-chembur.jpg";
+import { MapEmbed } from "./MapEmbed";
 import { OpenStatus } from "./OpenStatus";
 import { Reveal } from "./Reveal";
 import { Head } from "./SectionHead";
@@ -167,7 +169,25 @@ export function VisitSection({ salon, showHours, book }: { salon: Salon; showHou
           </div>
         </div>
         <div className={s.mapFrame}>
-          <iframe className={s.map} src={embed} title={`Map showing ${site.name}, ${site.area}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+          {/* phones: a still map that opens Google Maps (no heavy embed, no scroll trap); desktop: the live map */}
+          <a href={site.mapsUrl} target="_blank" rel="noopener noreferrer" className={s.mapStill} data-cta="map" aria-label={`Open ${site.name} in Google Maps`}>
+            <Image src={mapStill} alt="" fill sizes="(min-width: 900px) 1px, 100vw" className={s.mapStillImg} />
+            <span className={s.mapPin} aria-hidden="true">
+              <span className={s.mapPinLabel}>{site.name}</span>
+              <svg viewBox="0 0 24 32" width="28" height="38">
+                <path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.6 12 32 12 32s12-11.4 12-20.1C24 5.3 18.6 0 12 0Z" fill="currentColor" />
+                <circle cx="12" cy="11.5" r="4.2" fill="#191817" />
+              </svg>
+            </span>
+            <span className={s.mapOpen}>
+              Open in Google Maps
+              <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+                <path d="M3 1h8v8M11 1 1 11" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              </svg>
+            </span>
+            <span className={s.mapCredit}>© OpenStreetMap contributors</span>
+          </a>
+          <MapEmbed className={s.map} src={embed} title={`Map showing ${site.name}, ${site.area}`} />
         </div>
       </div>
     </section>

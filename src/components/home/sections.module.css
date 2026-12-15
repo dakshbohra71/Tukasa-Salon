@@ -704,6 +704,99 @@
 .mapFrame:focus-within .map {
   filter: none;
 }
+
+/* Phones get a still map (OpenStreetMap, toned like the live map) that opens Google Maps: no heavy
+   embed, nothing that swallows the scroll gesture, and nothing a phone preview can mis-draw. */
+.mapStill {
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: var(--color-ivory);
+  text-decoration: none;
+}
+.mapStillImg {
+  object-fit: cover;
+  transition: transform 1.2s var(--ease-editorial);
+}
+.mapStill:hover .mapStillImg,
+.mapStill:focus-visible .mapStillImg {
+  transform: scale(1.04);
+}
+/* soft vignette so the pin, button and credit stand off the map */
+.mapStill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(75% 65% at 50% 46%, transparent 50%, rgb(25 24 23 / 0.4)),
+    linear-gradient(to top, rgb(25 24 23 / 0.6), transparent 38%);
+}
+/* the pin's tip sits on the salon, which is the centre of the image */
+.mapPin {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  transform: translate(-50%, -100%);
+  color: var(--color-gold);
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.4));
+}
+.mapPinLabel {
+  padding: 0.35rem 0.7rem;
+  background: var(--color-obsidian);
+  color: var(--color-ivory);
+  font-family: var(--font-sans);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.mapOpen {
+  position: absolute;
+  z-index: 1;
+  left: 1rem;
+  bottom: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  background: var(--color-gold);
+  color: var(--color-obsidian);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.mapCredit {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  padding: 0.2rem 0.5rem;
+  border-bottom-left-radius: 0.4rem;
+  background: rgb(241 234 223 / 0.75);
+  font-family: var(--font-sans);
+  font-size: 0.5625rem;
+  color: rgb(25 24 23 / 0.8);
+}
+@media (max-width: 899.98px) {
+  .map {
+    display: none; /* never loaded on phones: a hidden lazy iframe is not fetched */
+  }
+}
+@media (min-width: 900px) {
+  .mapStill {
+    display: none;
+  }
+}
 @media (min-width: 900px) {
   .visit {
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
@@ -717,6 +810,9 @@
 
 /* ---------- Footer ---------- */
 .footer {
+  /* the footer is not a .section, so it needs its own edge spacing (without it the padding was
+     invalid and the content ran into the screen edge) */
+  --edge: calc(clamp(0.5rem, 1vw, 0.875rem) + clamp(1.25rem, 3.4vw, 3.75rem));
   padding: clamp(3.5rem, 8vw, 5rem) var(--edge) calc(var(--edge) + 5rem);
   border-top: 1px solid rgb(241 234 223 / 0.08);
   background: #0e0d0c;

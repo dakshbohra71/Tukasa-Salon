@@ -54,57 +54,80 @@ export function StatementReveal({ label, count, suffix, specialities, categories
     const slot = section.querySelector<HTMLElement>("[data-slot]")!;
     const track = slot.firstElementChild as HTMLElement;
     const items = Array.from(track.children) as HTMLElement[];
-    const widths = items.map((el) => el.offsetWidth);
-    slot.style.width = `${widths[0]}px`;
-
     const counter = section.querySelector<HTMLElement>("[data-count]")!;
     const finalText = `${count}${suffix}`;
-    counter.style.width = `${counter.offsetWidth}px`; // the row does not shift while the digits change
+    // widths are kept in em, not px, so they follow the font size when the viewport changes
+    // (rotation, resize, the phone vs desktop type scale)
+    const toEm = (el: HTMLElement, px: number) => `${px / parseFloat(getComputedStyle(el).fontSize)}em`;
 
-    const mm = gsap.matchMedia();
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const tl = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: { trigger: section, start: "top 85%", end: "center 40%", scrub: 0.5 },
-      });
+    const build = () => {
+      counter.textContent = finalText;
+      counter.style.width = "";
+      counter.style.width = toEm(counter, counter.offsetWidth); // the row does not shift while the digits change
+      const widths = items.map((el) => toEm(slot, el.offsetWidth));
+      slot.style.width = widths[0];
 
-      gsap.utils.toArray<HTMLElement>("[data-row]", section).forEach((row, i) => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const tl = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: { trigger: section, start: "top 85%", end: "center 40%", scrub: 0.5 },
+        });
+
+        gsap.utils.toArray<HTMLElement>("[data-row]", section).forEach((row, i) => {
+          tl.fromTo(
+            row.querySelectorAll("[data-word]"),
+            { yPercent: 115, rotate: 7 },
+            { yPercent: 0, rotate: 0, duration: 0.4, stagger: 0.07, ease: "power2.out" },
+            i * 0.16,
+          );
+        });
+
+        const n = { v: 0 };
         tl.fromTo(
-          row.querySelectorAll("[data-word]"),
-          { yPercent: 115, rotate: 7 },
-          { yPercent: 0, rotate: 0, duration: 0.4, stagger: 0.07, ease: "power2.out" },
-          i * 0.16,
+          n,
+          { v: 0 },
+          { v: count, duration: 0.85, ease: "power1.out", onUpdate: () => void (counter.textContent = `${Math.round(n.v)}${suffix}`) },
+          0.05,
         );
+
+        // slot: step from the first category to the final word, resizing to each word as it goes
+        const steps = items.length - 1;
+        tl.set(track, { yPercent: (-100 / items.length) * 1 }, 0);
+        tl.set(slot, { width: widths[1] }, 0);
+        for (let k = 2; k <= steps; k++) {
+          const at = 0.3 + (k - 2) * 0.17;
+          tl.to(track, { yPercent: (-100 / items.length) * k, duration: 0.15, ease: "power3.inOut" }, at);
+          tl.to(slot, { width: widths[k], duration: 0.15, ease: "power3.inOut" }, at);
+        }
+
+        tl.fromTo(section.querySelector("[data-rule]"), { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: "power2.out" }, 1.0);
+        tl.fromTo(section.querySelector("[data-star]"), { scale: 0, rotate: -120 }, { scale: 1, rotate: 0, duration: 0.25, ease: "back.out(2.5)" }, 1.1);
+        tl.fromTo(section.querySelector("[data-foot]"), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.3 }, 1.15);
+
+        return () => {
+          counter.textContent = finalText;
+          slot.style.width = widths[0];
+        };
       });
+      return mm;
+    };
 
-      const n = { v: 0 };
-      tl.fromTo(
-        n,
-        { v: 0 },
-        { v: count, duration: 0.85, ease: "power1.out", onUpdate: () => void (counter.textContent = `${Math.round(n.v)}${suffix}`) },
-        0.05,
-      );
-
-      // slot: step from the first category to the final word, resizing to each word as it goes
-      const steps = items.length - 1;
-      tl.set(track, { yPercent: (-100 / items.length) * 1 }, 0);
-      tl.set(slot, { width: widths[1] }, 0);
-      for (let k = 2; k <= steps; k++) {
-        const at = 0.3 + (k - 2) * 0.17;
-        tl.to(track, { yPercent: (-100 / items.length) * k, duration: 0.15, ease: "power3.inOut" }, at);
-        tl.to(slot, { width: widths[k], duration: 0.15, ease: "power3.inOut" }, at);
-      }
-
-      tl.fromTo(section.querySelector("[data-rule]"), { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: "power2.out" }, 1.0);
-      tl.fromTo(section.querySelector("[data-star]"), { scale: 0, rotate: -120 }, { scale: 1, rotate: 0, duration: 0.25, ease: "back.out(2.5)" }, 1.1);
-      tl.fromTo(section.querySelector("[data-foot]"), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.3 }, 1.15);
-
-      return () => {
-        counter.textContent = finalText;
-        slot.style.width = `${widths[0]}px`;
-      };
-    });
-    return () => mm.revert();
+    let mm = build();
+    let alive = true;
+    // first measured with the fallback font: measure again once the display font has loaded
+    if (document.fonts.status !== "loaded") {
+      void document.fonts.ready.then(() => {
+        if (!alive) return;
+        mm.revert();
+        mm = build();
+        ScrollTrigger.refresh();
+      });
+    }
+    return () => {
+      alive = false;
+      mm.revert();
+    };
   }, [count, suffix]);
 
   return (

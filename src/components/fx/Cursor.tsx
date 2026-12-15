@@ -52,7 +52,8 @@ export function Cursor() {
       setHidden(String(!!t?.closest("input, textarea, select, iframe")));
     };
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
+      // touch or pen (e.g. a touchscreen laptop): hide the ring instead of leaving it stranded
+      if (e.pointerType !== "mouse") return setHidden("true");
       x = e.clientX;
       y = e.clientY;
       d.style.transform = `translate3d(${x}px, ${y}px, 0)`;

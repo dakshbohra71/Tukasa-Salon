@@ -44,6 +44,27 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Content that changes height after load (price-menu tabs and folds, FAQ answers) moves every
+  // section below it, and ScrollTrigger only re-measures on window resize. Re-measure whenever the
+  // page height changes, so scroll animations further down start and end where they should.
+  useEffect(() => {
+    let last = document.documentElement.scrollHeight;
+    let timer = 0;
+    const ro = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (Math.abs(document.documentElement.scrollHeight - last) < 2) return;
+        ScrollTrigger.refresh();
+        last = document.documentElement.scrollHeight; // after the refresh, so pin spacing is included
+      }, 200);
+    });
+    ro.observe(document.body);
+    return () => {
+      ro.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, []);
+
   const scrollTo = useCallback<ScrollTo>((target, opts) => {
     const el = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
     if (el === null) return;
